@@ -1321,7 +1321,7 @@ export async function onRequest(ctx) {
     if (parts[0] === 'convs') {
       if (!parts[1] && method === 'GET') {
         const { results: cs } = await db.prepare(
-          `SELECT c.*, ub.name AS buyer_name, us.name AS seller_name, ub.created AS buyer_created, us.created AS seller_created, ub.city AS buyer_city, us.city AS seller_city, ub.avatar AS buyer_avatar, us.avatar AS seller_avatar, ub.id AS bid, us.id AS sid, json_extract(a.data, '$.photos[0]') AS ad_photo FROM convs c JOIN users ub ON ub.id = c.buyer_id JOIN users us ON us.id = c.seller_id LEFT JOIN ads a ON a.id = c.ad_id
+          `SELECT c.*, ub.name AS buyer_name, us.name AS seller_name, ub.created AS buyer_created, us.created AS seller_created, ub.city AS buyer_city, us.city AS seller_city, ub.avatar AS buyer_avatar, us.avatar AS seller_avatar, ub.id AS bid, us.id AS sid, json_extract(a.data, '$.photos[0]') AS ad_photo, json_extract(a.data, '$.title') AS ad_title, json_extract(a.data, '$.desc') AS ad_desc FROM convs c JOIN users ub ON ub.id = c.buyer_id JOIN users us ON us.id = c.seller_id LEFT JOIN ads a ON a.id = c.ad_id
            WHERE c.buyer_id = ? OR c.seller_id = ? ORDER BY c.updated DESC LIMIT 200`).bind(me.id, me.id).all();
         if (!cs.length) return json({ convs: [] });
         const ids = cs.map((c) => c.id);
@@ -1331,7 +1331,7 @@ export async function onRequest(ctx) {
         return json({ convs: cs.filter((c) => withMsg.has(c.id)).map((c) => {
           const buyer = c.buyer_id === me.id, read = buyer ? c.buyer_read : c.seller_read;
           const msgs = ms.filter((m) => m.conv_id === c.id).map((m) => ({ me: m.sender_id === me.id, txt: m.txt, t: m.t, img: m.img || '' }));
-          return { id: c.id, adId: c.ad_id, adPhoto: c.ad_photo || '', title: c.title, seller: buyer ? c.seller_name : c.buyer_name, otherSince: buyer ? c.seller_created : c.buyer_created, otherCity: (buyer ? c.seller_city : c.buyer_city) || '', otherRead: buyer ? c.seller_read : c.buyer_read, otherId: buyer ? c.seller_id : c.buyer_id, otherAvatar: (buyer ? c.seller_avatar : c.buyer_avatar) || '', buyer, updated: c.updated, msgs, unread: msgs.filter((m) => !m.me && m.t > read).length };
+          return { id: c.id, adId: c.ad_id, adPhoto: c.ad_photo || '', adTitle: c.ad_title || '', adDesc: c.ad_desc || '', title: c.title, seller: buyer ? c.seller_name : c.buyer_name, otherSince: buyer ? c.seller_created : c.buyer_created, otherCity: (buyer ? c.seller_city : c.buyer_city) || '', otherRead: buyer ? c.seller_read : c.buyer_read, otherId: buyer ? c.seller_id : c.buyer_id, otherAvatar: (buyer ? c.seller_avatar : c.buyer_avatar) || '', buyer, updated: c.updated, msgs, unread: msgs.filter((m) => !m.me && m.t > read).length };
         }) });
       }
       if (!parts[1] && method === 'POST') {
