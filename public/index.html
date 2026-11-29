@@ -2680,7 +2680,7 @@ var V={};V.importad=function(){return V_importad();};V.bulk=function(){return V_
 V.home=function(){
   var row1=!S.cat&&!S.allCats,CL=row1?['auto','immo'].map(function(id){return CATS.filter(function(c){return c.id===id;})[0];}).filter(Boolean).concat(CATS.filter(function(c){return c.id!=='auto'&&c.id!=='immo';})):CATS;
   var allT='<button class="ctile" data-a="allcats"><span class="ic allic">'+svg(row1?'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>':'<path d="m6 15 6-6 6 6"/>',26,2)+'</span><span>'+(row1?rt('allCatsT'):rt('lessCatsT'))+'</span></button>';
-  var cats=CL.map(function(c){var on=S.cat===c.id;return (c.id==='autre'?shopTile():'')+'<button class="ctile" data-a="cat" data-c="'+(on?'':c.id)+'" aria-pressed="'+on+'"><span class="ic art">'+artSvg(c.id,56)+'</span><span>'+c[S.lang]+'</span></button>';}).join('');
+  var cats=CL.map(function(c){var on=S.cat===c.id;return (c.id==='anim'?shopTile():'')+'<button class="ctile" data-a="cat" data-c="'+(on?'':c.id)+'" aria-pressed="'+on+'"><span class="ic art">'+artSvg(c.id,56)+'</span><span>'+c[S.lang]+'</span></button>';}).join('');
   var opts='<option value="">'+t('allCities')+'</option>'+cityOptions(S.city,false);
   var hoodRow=S.city==='Nouakchott'?'<div class="row" style="gap:6px">'+svg(I.pin,16)+'<label for="hoodsel" class="srh">'+t('hood')+'</label><select id="hoodsel" class="hsel" style="max-width:none;flex:1">'+
     '<option value="">'+t('allHoods')+'</option>'+hoodOptions(S.hood,true)+'</select></div>':'';
