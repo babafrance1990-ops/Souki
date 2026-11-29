@@ -3218,8 +3218,8 @@ V.account=function(){
    (u.verified?'<div style="font-size:13px;font-weight:800;display:flex;align-items:center;gap:4px">'+svg(I.check,14,2.5)+t('verifiedB')+'</div>':'')+
    (u.admin?'<div style="font-size:13px;font-weight:800;color:var(--gold);display:flex;align-items:center;gap:4px">'+svg(I.shield,14,2.5)+t('adminBadge')+'</div>':'')+'</div>'+
    '<button class="icon" data-a="go" data-s="profile" aria-label="'+t('editProfile')+'" style="color:inherit;background:rgba(255,255,255,.15)">'+svg(I.edit,20)+'</button></header>'+
-   '<div class="sec" style="gap:14px">'+credsBox()+verifyBox()+'<div class="stats">'+st('myads',nOn,t('stAds'))+st('favs',S.favs.length,t('stFavs'))+st('msgs',S.convs.length,t('stConvs'))+'</div>'+
-   (u.recruiter&&!u.admin?'<button class="admbtn" data-a="go" data-s="recruit">'+svg(I.users||I.user,22)+'<span>'+rt('rcT')+'</span>'+svg(S.lang==='ar'?I.back:I.chev,18)+'</button>':'')+(u.admin?'<button class="admbtn" data-a="go" data-s="admin">'+svg(I.shield,22)+'<span>'+t('admin')+'</span>'+svg(S.lang==='ar'?I.back:I.chev,18)+'</button>':'')+
+   '<div class="sec" style="gap:14px">'+(u.admin?'<button class="admbtn" data-a="go" data-s="admin">'+svg(I.shield,22)+'<span>'+t('admin')+'</span>'+svg(S.lang==='ar'?I.back:I.chev,18)+'</button>':'')+credsBox()+verifyBox()+'<div class="stats">'+st('myads',nOn,t('stAds'))+st('favs',S.favs.length,t('stFavs'))+st('msgs',S.convs.length,t('stConvs'))+'</div>'+
+   (u.recruiter&&!u.admin?'<button class="admbtn" data-a="go" data-s="recruit">'+svg(I.users||I.user,22)+'<span>'+rt('rcT')+'</span>'+svg(S.lang==='ar'?I.back:I.chev,18)+'</button>':'')+
    (!u.admin&&S.admins===0?'<p class="meta" style="margin:0">'+t('noAdminCfg')+'</p>':'')+
    '<h2>'+t('activity')+'</h2><div class="list">'+row('go',I.list,t('myAds'),S.mine.length,' data-s="myads"')+row('go',I.list,t('bulkT'),'',' data-s="bulk"')+row('go',I.fav,t('myFavs'),S.favs.length,' data-s="favs" data-ft="ads"')+
    row('go',I.msg,t('myConvs'),S.convs.length,' data-s="msgs"')+row('go',I.search,t('mySearches'),S.searches.length,' data-s="searches"')+row('go',I.clock,t('seenT'),S.seen.length,' data-s="seen"')+'</div>'+
