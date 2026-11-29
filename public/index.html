@@ -3403,7 +3403,7 @@ V.shop=function(){
 function shHoursText(h){var days=h.d1===h.d2?t('wd'+h.d1):t('wd'+h.d1)+' – '+t('wd'+h.d2);return days+' · '+h.from+' h – '+h.to+' h';}
 function shMapsOk(u){return /^https:\/\/\S*(google\.[a-z.]+|goo\.gl)\S*$/i.test(String(u||'').trim());}
 function shDayOpts(cur){var o='';for(var i=0;i<7;i++)o+='<option value="'+i+'"'+(+cur===i?' selected':'')+'>'+t('wd'+i)+'</option>';return o;}
-function shHourOpts(cur){var o='';for(var h=6;h<=23;h++)o+='<option value="'+h+'"'+(+cur===h?' selected':'')+'>'+h+' h</option>';return o;}
+function shHourOpts(cur){var o='';for(var h=6;h<=23;h++)o+='<option value="'+h+'"'+(+cur===h?' selected':'')+'>⁦'+h+' h⁩</option>';return o;}
 function shDraftSave(){var F=S.shopForm;if(!F||(S.user&&S.user.shop))return;try{localStorage.setItem('bi3li.shopDraft',JSON.stringify(F));}catch(e){}}
 function shDraftLoad(){try{var v=localStorage.getItem('bi3li.shopDraft');return v?JSON.parse(v):null;}catch(e){return null;}}
 function shDraftClear(){try{localStorage.removeItem('bi3li.shopDraft');}catch(e){}}
