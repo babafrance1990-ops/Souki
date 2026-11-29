@@ -207,7 +207,7 @@ async function cleanShop(db, b, prevJson, ownerId) {
   const name = s(b.name, 60);
   if (!name) return null;
   const same = prev && prev.name === name;
-  const o = { name, city: s(b.city, 40), market: s(b.market, 100), desc: s(b.desc, 400), addr: s(b.addr, 160), hours: s(b.hours, 80),
+  const o = { name, city: s(b.city, 40), hood: s(b.hood, 40), market: s(b.market, 100), desc: s(b.desc, 400), addr: s(b.addr, 160), maps: s(b.maps, 300), hours: s(b.hours, 80),
     deliv: !!b.deliv, delivNote: s(b.delivNote, 120), wa: String(b.wa || '').replace(/\D/g, '').slice(-8),
     agency: !!b.agency, verified: !!(same && prev.verified && !!prev.agency === !!b.agency), slug: same && prev.slug ? prev.slug : '' };
   if (!o.slug) {
