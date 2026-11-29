@@ -691,6 +691,7 @@ export async function onRequest(ctx) {
         deal: sp.get('deal') || '', kind: sp.get('kind') || '',
         fuel: sp.get('fuel') || '', gear: sp.get('gear') || '', kmMax: sp.get('kmMax') || '', cond: sp.get('cond') || '',
         storageMin: sp.get('storageMin') || '', dcond: sp.get('dcond') || '', surfaceMin: sp.get('surfaceMin') || '', roomsMin: sp.get('roomsMin') || '',
+        size: sp.get('size') || '', color: sp.get('color') || '',
       };
       // Pré-filtre SQL (catégorie, date, vendeurs bloqués) ; le reste est filtré par le même code que l'appli
       const CANDIDATES = 2000;
