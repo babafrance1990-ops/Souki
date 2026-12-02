@@ -92,6 +92,16 @@ async function waCheck(env) {
 // Code envoyé PAR Bi3li sur le WhatsApp du client (modèle « authentification » approuvé par Meta, nom dans WA_OTP_TEMPLATE)
 const UNVERIFIED_MAX = 3;
 function otpOn(env) { return !!(env.WA_TOKEN && env.WA_PHONE_ID && env.WA_OTP_TEMPLATE); }
+// Codes par SMS (ChinqIT Verify) : actif dès que le secret CHINQIT_KEY est présent dans Cloudflare.
+// ChinqIT crée le code, l'envoie, gère l'expiration (10 min) et les essais ; on garde seulement la demande (wa_otp, code = 'SMS').
+function smsOn(env) { return !!env.CHINQIT_KEY; }
+async function chinqit(env, path, body) {
+  try {
+    const r = await fetch('https://sms.chinqit.com/api/v2/' + path, { method: 'POST', headers: { 'content-type': 'application/json', 'X-API-Key': env.CHINQIT_KEY }, body: JSON.stringify(body) });
+    let d = {}; try { d = await r.json(); } catch {}
+    return { ok: r.ok && d.success !== false, status: r.status, data: d };
+  } catch (e) { return { ok: false, status: 0, data: { message: String(e && e.message || e) } }; }
+}
 async function waSendOtp(env, phone, code, lang) {
   const send = async (lc) => {
     const r = await fetch('https://graph.facebook.com/v25.0/' + env.WA_PHONE_ID + '/messages', {
@@ -559,8 +569,9 @@ export async function onRequest(ctx) {
       }
     }
     if (parts[0] === 'wa' && parts[1] === 'otp' && !parts[2] && method === 'POST') {
-      if (!otpOn(env)) return fail('otp_off', 503);
       const b = await readBody(req);
+      const bySms = b.ch === 'sms' && smsOn(env);
+      if (!bySms && !otpOn(env)) return fail('otp_off', 503);
       const viewer = await currentUser(db, req);
       const purpose = ['login', 'reset'].includes(b.purpose) ? b.purpose : 'verify';
       let phone = '';
@@ -575,6 +586,17 @@ export async function onRequest(ctx) {
       const last = await db.prepare('SELECT MAX(created) AS t, COUNT(*) AS n FROM wa_otp WHERE phone = ? AND created > ?').bind(phone, Date.now() - 3600000).first();
       if (last && last.n >= 5) return fail('too_many', 429);
       if (last && last.t && Date.now() - last.t < 45000) return fail('wait', 429);
+      if (bySms) {
+        // 3 SMS par numéro et par jour au plus, pour protéger le crédit
+        const day = await db.prepare("SELECT COUNT(*) AS n FROM wa_otp WHERE phone = ? AND code = 'SMS' AND created > ?").bind(phone, Date.now() - 86400000).first();
+        if (day && day.n >= 3) return fail('too_many', 429);
+        const s = await chinqit(env, 'code', { phoneNumber: '+222' + phone, channel: 'sms', language: b.lang === 'fr' ? 'fr' : 'ar', codeLength: 6, expiresIn: 600, maxAttempts: 5 });
+        if (!s.ok) { await waLog(db, 'SMS refusé (' + s.status + ') : ' + String((s.data && (s.data.code || s.data.message)) || '?').slice(0, 120)); return fail('sms_send', 502); }
+        const nonce = crypto.randomUUID();
+        await db.prepare('INSERT INTO wa_otp (nonce, phone, purpose, code, created) VALUES (?, ?, ?, ?, ?)').bind(nonce, phone, purpose, 'SMS', Date.now()).run();
+        await waLog(db, 'SMS envoyé (' + purpose + ') à …' + phone.slice(-2));
+        return json({ nonce, phone, ch: 'sms' });
+      }
       const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
       const sent = await waSendOtp(env, phone, code, b.lang);
       if (!sent.ok) { await waLog(db, 'envoi du code refusé : ' + ((sent.err && (sent.err.error_user_msg || sent.err.message)) || '?')); return fail(sent.err && sent.err.code === 131026 ? 'not_on_wa' : 'wa_send', 502); }
@@ -590,7 +612,18 @@ export async function onRequest(ctx) {
       if (row.created < Date.now() - 10 * 60000) return fail('expired', 410);
       if (row.tries >= 5) return fail('too_many', 429);
       const code = String(b.code || '').replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\D/g, '');
-      if (!sameStr(code, row.code)) { await db.prepare('UPDATE wa_otp SET tries = tries + 1 WHERE nonce = ?').bind(row.nonce).run(); return fail('badcode', 400); }
+      if (row.code === 'SMS') {
+        if (!/^\d{4,8}$/.test(code)) return fail('badcode', 400);
+        const c = await chinqit(env, 'check', { phoneNumber: '+222' + row.phone, otp: code, channel: 'sms' });
+        if (!c.ok || !(c.data && c.data.verified)) {
+          await db.prepare('UPDATE wa_otp SET tries = tries + 1 WHERE nonce = ?').bind(row.nonce).run();
+          const k = c.data && c.data.code;
+          if (k === 'OTP_NOT_FOUND') return fail('expired', 410);
+          if (k === 'OTP_ATTEMPTS_EXHAUSTED' || k === 'OTP_VERIFY_LOCKED') return fail('too_many', 429);
+          if (k === 'OTP_INVALID' || k === 'VALIDATION_FAILED') return fail('badcode', 400);
+          return fail('sms_check', 502);
+        }
+      } else if (!sameStr(code, row.code)) { await db.prepare('UPDATE wa_otp SET tries = tries + 1 WHERE nonce = ?').bind(row.nonce).run(); return fail('badcode', 400); }
       await db.prepare('UPDATE wa_otp SET done = 1 WHERE nonce = ?').bind(row.nonce).run();
       await db.prepare('UPDATE users SET verified = 1 WHERE phone = ?').bind(row.phone).run();
       const u = await db.prepare('SELECT * FROM users WHERE phone = ?').bind(row.phone).first();
@@ -640,7 +673,7 @@ export async function onRequest(ctx) {
       return json({ done: true, user: publicUser(u, env) });
     }
     if (parts[0] === 'config' && method === 'GET') {
-      return json({ support: String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, ''), admins: adminList(env).length, wa: waOn(env) ? String(env.WA_NUMBER).replace(/\D/g, '') : '', otp: otpOn(env) });
+      return json({ support: String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, ''), admins: adminList(env).length, wa: waOn(env) ? String(env.WA_NUMBER).replace(/\D/g, '') : '', otp: otpOn(env), sms: smsOn(env) });
     }
 
     // ---------- Recherche par photo (ouverte à tous, 10 par jour et par personne) ----------
