@@ -278,7 +278,8 @@ textarea.inp{height:auto;padding:12px 14px;resize:none;line-height:1.5}
 .mrow .mt{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mrow .mp{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mrow .mp.unread{color:var(--fg);font-weight:800}
-.mrow .mm{font-size:13px;color:var(--muted)}
+.mrow .mm{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.mrow .mtop{display:flex;align-items:center;gap:8px;min-width:0}.mrow .mtop .mt,.mrow .mtop .mp{flex:1;min-width:0}.mtime{font-size:12px;color:var(--muted);flex-shrink:0}.mtime.on{color:var(--brand);font-weight:700}
 .mrow .ub{min-width:24px;height:24px;border-radius:12px;background:var(--brand);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 7px;flex-shrink:0}
 .chead{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
 .chead .av{width:42px;height:42px;border-radius:21px;background:var(--brand);color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -3197,11 +3198,16 @@ V.msgs=function(){
   var chips='<div class="mchips" role="tablist">'+['all','unread','buy','sell'].map(function(k){var on=f===k;return '<button role="tab" class="chip" data-a="msgf" data-v="'+k+'" aria-pressed="'+on+'">'+(on?svg(I.check,14,3)+' ':'')+t('f_'+k)+'</button>';}).join('')+'</div>';
   var rows=cs.map(function(c){
     var a=byId(c.adId),last=c.msgs[c.msgs.length-1];
-    return '<button class="mrow" data-a="openconv" data-id="'+c.id+'"><div class="mth">'+(a?adThumbSmall(a):svg(I.list,28,1.5))+'</div><div class="mmid">'+
-     '<div class="mt" translate="no">'+esc(a?a.title:c.title)+'</div>'+
-     '<div class="mp'+(c.unread?' unread':'')+'" translate="no" dir="auto">'+(a?(last?(last.me?t('you')+' : ':'')+(last.txt?esc(last.txt):'📷 '+t('photoMsg')):'…'):t('adGone'))+'</div>'+
-     '<div class="mm"><span translate="no">'+esc(c.seller)+'</span> · '+(last?ago(last.t):ago(c.updated))+'</div></div>'+
-     (c.unread?'<span class="ub">'+c.unread+'</span>':'')+'</button>';}).join('');
+    // Comme l'application : titre et heure en haut, dernier message et pastille, puis achat/vente et nom de l'autre personne
+    var title=(a?a.title:'')||c.adTitle||c.title||'',gone=!a&&!c.adTitle&&!c.adPhoto;
+    var cart='<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',tag='<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>';
+    var role=c.buyer!==false?cart:tag;
+    var thumb=a?adThumbSmall(a):c.adPhoto&&!S.eco?'<img alt="" src="'+esc(c.adPhoto)+'">':'<span style="color:var(--muted)">'+svg(role,26,1.6)+'</span>';
+    var prev=last?(last.me?t('you')+' : ':'')+(last.txt?esc(last.txt):t('photoMsg')):'…';
+    return '<button class="mrow" data-a="openconv" data-id="'+c.id+'"><div class="mth">'+thumb+'</div><div class="mmid">'+
+     '<div class="mtop"><span class="mt" translate="no">'+esc(title)+'</span><span class="mtime'+(c.unread?' on':'')+'">'+(last?ago(last.t):ago(c.updated))+'</span></div>'+
+     '<div class="mtop"><span class="mp'+(c.unread?' unread':'')+'" translate="no" dir="auto">'+(gone?t('adGone'):prev)+'</span>'+(c.unread?'<span class="ub">'+c.unread+'</span>':'')+'</div>'+
+     '<div class="mm">'+svg(role,13,2)+'<span translate="no">'+esc(c.seller)+'</span></div></div></button>';}).join('');
   var empty='<div class="empty">'+svg(I.chat,40)+'<div>'+t(all.length?'noMsgF':'noMsg')+'</div></div>';
   return head+'<div class="scroll"><div class="sec" style="gap:6px;padding-top:12px">'+chips+(rows||empty)+'</div></div>'+tabs('msgs');};
 
