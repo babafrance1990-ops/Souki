@@ -309,6 +309,7 @@ button.logo{background:none;border:none;padding:0;color:inherit;font:inherit;fon
 .pseg.done span{background:var(--brand)}.pseg.cur span{background:var(--gold)}
 .sthead h2{margin:0 0 2px;font-size:22px}.sthead p{margin:0}
 .pstep{display:flex;flex-direction:column;gap:16px}.pstep[hidden]{display:none!important}
+.psec+.psec{border-top:1px solid var(--line);padding-top:18px}.psn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-size:14px;margin-inline-end:8px;vertical-align:2px}
 .pvcard{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
 .pvimg{aspect-ratio:16/10;max-width:100%;background:var(--ph);display:flex;align-items:center;justify-content:center;position:relative;color:var(--muted)}.pvimg img{width:100%;height:100%;object-fit:cover}
 .pvcnt{position:absolute;bottom:8px;inset-inline-end:8px;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
@@ -2812,9 +2813,10 @@ V.post=function(){
   var voice=d.voice?'<audio controls src="'+d.voice+'" style="width:100%"></audio><button type="button" class="linkbtn" data-a="rmvoice">'+t('voiceDel')+'</button>'
     :S.rec?'<button type="button" class="btn wide danger" data-a="recstop" style="gap:10px"><span class="recdot"></span>'+t('recStop')+' <span id="rectime" dir="ltr">0:00</span></button><div class="meta" role="status">'+t('recOn')+'</div>'
     :'<button type="button" class="btn wide" data-a="recstart" style="border-style:dashed">'+svg(I.mic,20)+t('voiceRec')+'</button><label class="linkbtn" for="vfile" style="color:var(--brand);cursor:pointer;align-self:center">'+t('recFile')+'</label><input id="vfile" type="file" accept="audio/*" hidden>';
-  var st=S.pstep||1;S.moreOpen=true;
-  function step(n,body){return '<div class="pstep" data-step="'+n+'"'+(st===n?'':' hidden')+'><div class="sthead"><h2>'+t('st'+n)+'</h2><p class="meta">'+t('st'+n+'sub')+'</p></div>'+body+'</div>';}
-  var prog='<div class="pprog" role="list" aria-label="'+t('stepOf').replace('{n}',st)+'">'+[1,2,3].map(function(n){var ok=n<=(S.maxStep||1);
+  // Formulaire sur une seule page (comme l'application) : les 3 parties l'une sous l'autre, un seul bouton « Publier »
+  S.pstep=1;S.maxStep=3;var st=3;S.moreOpen=true;
+  function step(n,body){return '<div class="pstep psec" data-step="'+n+'"><div class="sthead"><h2><span class="psn">'+n+'</span>'+t('st'+n)+'</h2><p class="meta">'+t('st'+n+'sub')+'</p></div>'+body+'</div>';}
+  var prog='';var progOld='<div class="pprog" role="list" aria-label="'+t('stepOf').replace('{n}',st)+'">'+[1,2,3].map(function(n){var ok=n<=(S.maxStep||1);
     return '<button type="button" role="listitem" class="pseg'+(n<st?' done':n===st?' cur':'')+'" data-a="pgo" data-v="'+n+'"'+(ok?'':' disabled')+' aria-label="'+t('st'+n)+'"><span></span></button>';}).join('')+'</div>'+
     '<div class="meta" style="font-weight:700">'+t('stepOf').replace('{n}',st)+' · '+t('st'+st)+'</div>';
   var unitTxt=unit==='old'?t('oldUnit'):U('MRU');
@@ -2855,7 +2857,7 @@ V.post=function(){
      '<div class="field"><label for="fnear">'+t('nearLbl')+O+'</label><input id="fnear" class="inp" data-f="near" maxlength="50" value="'+esc(d.near)+'" placeholder="'+t('nearPh')+'"></div>'+
      (d.cat&&d.cat!=='immo'?sellerBlock(d,e):'')+
      '</div></details>')+
-   '</div></form><div class="foot"><div class="row" style="gap:10px">'+(st>1?'<button type="button" class="btn" data-a="pprev" style="height:54px;flex:0 0 auto;padding:0 18px">'+t('prev')+'</button>':'')+
+   '</div></form><div class="foot"><div class="row" style="gap:10px">'+(false?'<button type="button" class="btn" data-a="pprev" style="height:54px;flex:0 0 auto;padding:0 18px">'+t('prev')+'</button>':'')+
    (st<3?'<button type="button" class="btn primary wide" data-a="pnext" style="height:54px;font-size:17px;flex:1">'+t(st===3?'next':'next')+'</button>'
         :'<button class="btn primary wide" data-a="publish" style="height:54px;font-size:17px;flex:1"'+(S.busy?' disabled':'')+'>'+(S.busy?(S.upProg?t('upPh').replace('{i}',S.upProg.i).replace('{n}',S.upProg.n):t('upSave')):t(MOD?'modSave':S.editId?'saveChanges':'publish'))+'</button>')+'</div></div>';};
 
