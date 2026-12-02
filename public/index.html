@@ -235,6 +235,10 @@ textarea.inp{height:auto;padding:12px 14px;resize:none;line-height:1.5}
 .hchip b{font-size:14px;font-weight:700}.hchip.on b{color:#fff}
 .resbar{position:fixed;inset-inline:12px;bottom:calc(104px + env(safe-area-inset-bottom));z-index:30;display:flex;background:#0B3D22;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.25);overflow:hidden;max-width:520px;margin:0 auto}
 .resbar button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 4px;border:none;background:none;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}.resbar button.on{color:#FFD166}
+.l2row{display:flex;align-items:stretch;border:1px solid var(--line,#e5e0d3);border-radius:12px;background:var(--bg);overflow:hidden}.l2row.off{opacity:.7}
+.l2pre{display:flex;align-items:center;padding:0 14px;font-size:18px;font-weight:800;border-right:1px solid var(--line,#e5e0d3)}
+.l2row .inp{flex:1;min-width:0;border:0;border-radius:0;background:transparent;font-size:20px;letter-spacing:2px;text-align:left}
+#l2form .btn.primary:disabled{background:#B9C9BE;border-color:#B9C9BE;opacity:1}
 .l2hint{text-align:center;color:var(--brand);font-weight:800;margin:0}
 .swbox{background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;padding:0 12px}
 .swrow{display:flex;align-items:center;gap:12px;padding:12px 0;cursor:pointer}.swrow+.swrow{border-top:1px solid var(--line)}
@@ -3013,14 +3017,14 @@ V.login=function(){
   function fld(id,k,lbl,type,max,ph,extra){return '<div class="field"><label for="'+id+'" style="font-weight:700">'+lbl+'</label><input id="'+id+'" class="inp" data-l2="'+k+'" '+type+' maxlength="'+max+'" value="'+esc(L[k]||'')+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+(extra||'')+' style="font-size:18px"></div>';}
   var pinT=' type="password" inputmode="numeric" pattern="[0-9]*" dir="ltr"';
   var body=
-    '<input id="l2phone" class="inp" data-l2="phone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="8" dir="ltr" autocomplete="tel-national" placeholder="'+esc(t('l2Phone'))+'" value="'+esc(L.phone||'')+'"'+(st!=='phone'?' disabled':'')+' style="font-size:20px;text-align:center;letter-spacing:2px">'+
+    '<div class="l2row'+(st!=='phone'?' off':'')+'" dir="ltr"><span class="l2pre">+222</span><input id="l2phone" class="inp" data-l2="phone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="8" dir="ltr" autocomplete="tel-national" placeholder="XXXXXXXX" aria-label="'+esc(t('l2Phone'))+'" value="'+esc(L.phone||'')+'"'+(st!=='phone'?' disabled':'')+'></div>'+
     (st==='login'?'<p class="l2hint">'+t('l2Back')+'</p>'+fld('l2pin','pin',t('l2Code'),pinT+' autocomplete="current-password"',4,''):'')+
     (st==='create'?'<p class="l2hint">'+t('l2New')+'</p>'+fld('l2name','name',t('lgNameL'),'type="text" autocomplete="given-name"',30,'')+fld('l2pin','pin',t('l2Code'),pinT+' autocomplete="new-password"',4,'')+fld('l2pin2','pin2',t('l2Code2'),pinT+' autocomplete="new-password"',4,'')+
       (L.pin2&&L.pin2.length===4&&L.pin!==L.pin2?'<div class="err">'+t('l2Same')+'</div>':''):'')+
     (L.err?'<div class="err" role="alert" style="text-align:center">'+L.err+'</div>':'')+
-    '<button type="button" class="btn primary wide" data-a="l2go" style="height:54px;font-size:17px"'+(S.busy?' disabled':'')+'>'+(S.busy?t('sending'):t(st==='phone'?'l2Next':st==='login'?'doLogin':'l2Create'))+'</button>'+
+    '<button type="button" class="btn primary wide" data-a="l2go" style="height:54px;font-size:17px"'+(S.busy||(st==='phone'&&!/^[234]\d{7}$/.test(L.phone||''))?' disabled':'')+'>'+(S.busy?t('sending'):t(st==='phone'?'l2Next':st==='login'?'doLogin':'l2Create'))+'</button>'+
     (st==='login'?'<button type="button" class="linkbtn" data-a="forgot" style="align-self:center;color:var(--brand)">'+t('forgot')+'</button>':'')+
-    (st!=='phone'?'<button type="button" class="linkbtn" data-a="l2phone" style="align-self:center;color:var(--brand)">'+svg(S.lang==='ar'?'<path d="M5 12h14M13 5l7 7-7 7"/>':'<path d="M19 12H5M11 5l-7 7 7 7"/>',16)+' '+t('l2Phone')+'</button>':'');
+    (st!=='phone'?'<button type="button" class="linkbtn" data-a="l2phone" style="align-self:center;color:var(--brand)">'+svg(S.lang==='ar'?'<path d="M5 12h14M13 5l7 7-7 7"/>':'<path d="M19 12H5M11 5l-7 7 7 7"/>',16)+' '+t('lgChange')+'</button>':'');
   return '<form id="l2form" class="scroll" novalidate autocomplete="on"><button type="button" class="icon lgclose" data-a="go" data-s="home" aria-label="'+t('back')+'">'+svg('<path d="M6 6l12 12M18 6 6 18"/>',22)+'</button>'+
     '<div class="sec" style="gap:14px;padding-top:56px;max-width:460px;margin:0 auto">'+siteLogo()+(S.after?'<p class="meta" style="margin:0;text-align:center">'+t('needLogin')+'</p>':'')+
     '<h1 style="text-align:center;font-size:22px;margin:4px 0">'+t('l2Title')+'</h1>'+body+'</div></form>';};
@@ -3045,6 +3049,7 @@ app.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.g
   if(k!=='name'){v=v.replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-0x660);}).replace(/\D/g,'').slice(0,k==='phone'?8:4);if(v!==e.target.value)e.target.value=v;}
   S.login[k]=v;if(S.login.err){S.login.err='';var er=app.querySelector('#l2form .err[role="alert"]');if(er)er.remove();}
   if(k==='pin'&&v.length===4){var nx=app.querySelector(S.login.st==='create'?'#l2pin2':null);if(nx)nx.focus();else if(S.login.st==='login')l2go();}
+  if(k==='phone'){var nb=app.querySelector('#l2form [data-a="l2go"]');if(nb)nb.disabled=!/^[234]\d{7}$/.test(v);}
   if(k==='pin2'&&v.length===4)render(true);});
 app.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.getAttribute&&e.target.getAttribute('data-l2')){e.preventDefault();l2go();}});
 function lgReset(){S.login={phone:'',pin:'',pin1:'',name:'',pass:'',err:'',info:'',mode:'login',active:null,exists:null};S.forgot=false;}
