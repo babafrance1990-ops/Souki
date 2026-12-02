@@ -570,7 +570,9 @@ export async function onRequest(ctx) {
     }
     if (parts[0] === 'wa' && parts[1] === 'otp' && !parts[2] && method === 'POST') {
       const b = await readBody(req);
-      const bySms = b.ch === 'sms' && smsOn(env);
+      // ch : 'sms' ou 'whatsapp' (les deux envoyés par ChinqIT) ; sinon l'ancien envoi WhatsApp de Meta
+      const cq = (b.ch === 'sms' || b.ch === 'whatsapp') && smsOn(env) ? b.ch : '';
+      const bySms = !!cq;
       if (!bySms && !otpOn(env)) return fail('otp_off', 503);
       const viewer = await currentUser(db, req);
       const purpose = ['login', 'reset'].includes(b.purpose) ? b.purpose : 'verify';
@@ -588,14 +590,15 @@ export async function onRequest(ctx) {
       if (last && last.t && Date.now() - last.t < 45000) return fail('wait', 429);
       if (bySms) {
         // 3 SMS par numéro et par jour au plus, pour protéger le crédit
-        const day = await db.prepare("SELECT COUNT(*) AS n FROM wa_otp WHERE phone = ? AND code = 'SMS' AND created > ?").bind(phone, Date.now() - 86400000).first();
+        const mark = cq === 'sms' ? 'SMS' : 'CWA';
+        const day = await db.prepare('SELECT COUNT(*) AS n FROM wa_otp WHERE phone = ? AND code = ? AND created > ?').bind(phone, mark, Date.now() - 86400000).first();
         if (day && day.n >= 3) return fail('too_many', 429);
-        const s = await chinqit(env, 'code', { phoneNumber: '+222' + phone, channel: 'sms', language: b.lang === 'fr' ? 'fr' : 'ar', codeLength: 6, expiresIn: 600, maxAttempts: 5 });
-        if (!s.ok) { await waLog(db, 'SMS refusé (' + s.status + ') : ' + String((s.data && (s.data.code || s.data.message)) || '?').slice(0, 120)); return fail('sms_send', 502); }
+        const s = await chinqit(env, 'code', { phoneNumber: '+222' + phone, channel: cq, language: b.lang === 'fr' ? 'fr' : 'ar', codeLength: 6, expiresIn: 600, maxAttempts: 5 });
+        if (!s.ok) { await waLog(db, cq + ' refusé (' + s.status + ') : ' + String((s.data && (s.data.code || s.data.message)) || '?').slice(0, 120)); return fail(cq === 'sms' ? 'sms_send' : 'wa_send', 502); }
         const nonce = crypto.randomUUID();
-        await db.prepare('INSERT INTO wa_otp (nonce, phone, purpose, code, created) VALUES (?, ?, ?, ?, ?)').bind(nonce, phone, purpose, 'SMS', Date.now()).run();
-        await waLog(db, 'SMS envoyé (' + purpose + ') à …' + phone.slice(-2));
-        return json({ nonce, phone, ch: 'sms' });
+        await db.prepare('INSERT INTO wa_otp (nonce, phone, purpose, code, created) VALUES (?, ?, ?, ?, ?)').bind(nonce, phone, purpose, mark, Date.now()).run();
+        await waLog(db, cq + ' envoyé (' + purpose + ') à …' + phone.slice(-2));
+        return json({ nonce, phone, ch: cq });
       }
       const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
       const sent = await waSendOtp(env, phone, code, b.lang);
@@ -612,9 +615,9 @@ export async function onRequest(ctx) {
       if (row.created < Date.now() - 10 * 60000) return fail('expired', 410);
       if (row.tries >= 5) return fail('too_many', 429);
       const code = String(b.code || '').replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\D/g, '');
-      if (row.code === 'SMS') {
+      if (row.code === 'SMS' || row.code === 'CWA') {
         if (!/^\d{4,8}$/.test(code)) return fail('badcode', 400);
-        const c = await chinqit(env, 'check', { phoneNumber: '+222' + row.phone, otp: code, channel: 'sms' });
+        const c = await chinqit(env, 'check', { phoneNumber: '+222' + row.phone, otp: code, channel: row.code === 'SMS' ? 'sms' : 'whatsapp' });
         if (!c.ok || !(c.data && c.data.verified)) {
           await db.prepare('UPDATE wa_otp SET tries = tries + 1 WHERE nonce = ?').bind(row.nonce).run();
           const k = c.data && c.data.code;
