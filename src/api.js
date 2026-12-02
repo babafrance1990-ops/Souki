@@ -27,6 +27,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, ad_id TEXT NOT NULL, reporter_id TEXT, reason TEXT, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS prospects (id TEXT PRIMARY KEY, phone TEXT NOT NULL, name TEXT NOT NULL, src TEXT DEFAULT '', note TEXT DEFAULT '', item TEXT, txt TEXT DEFAULT '', thumb TEXT DEFAULT '', status TEXT DEFAULT 'new', tries INTEGER DEFAULT 0, contacted INTEGER DEFAULT 0, user_id TEXT, ad_id TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS prospects_phone ON prospects(phone)`,
+  // Blocage entre utilisateurs (exigé par Apple) : user_id ne reçoit plus de messages de target_id, et inversement
+  `CREATE TABLE IF NOT EXISTS blocks (user_id TEXT NOT NULL, target_id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (user_id, target_id))`,
 ];
 const MIGRATIONS = [`ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`];
 let schemaReady = false;
@@ -136,6 +138,9 @@ async function newSession(db, userId) {
   const token = crypto.randomUUID() + crypto.randomUUID();
   await db.prepare('INSERT INTO sessions (token, user_id, created) VALUES (?, ?, ?)').bind(token, userId, Date.now()).run();
   return token;
+}
+async function isBlocked(db, a, b) {
+  return !!(await db.prepare('SELECT 1 FROM blocks WHERE (user_id = ? AND target_id = ?) OR (user_id = ? AND target_id = ?)').bind(a, b, b, a).first());
 }
 async function currentUser(db, req) {
   const h = req.headers.get('authorization') || '';
@@ -924,6 +929,58 @@ export async function onRequest(ctx) {
       }
       return json({ ok: true });
     }
+    // Liste des personnes bloquées / bloquer / débloquer
+    if (parts[0] === 'blocks') {
+      if (method === 'GET') {
+        const { results } = await db.prepare('SELECT b.target_id AS id, u.name, u.avatar, b.t FROM blocks b JOIN users u ON u.id = b.target_id WHERE b.user_id = ? ORDER BY b.t DESC').bind(me.id).all();
+        return json({ blocks: results.map((r) => ({ id: r.id, name: r.name, avatar: r.avatar || '', t: r.t })) });
+      }
+      if (method === 'POST') {
+        const b = await readBody(req);
+        const id = String(b.id || '');
+        if (!id || id === me.id) return fail('bad');
+        if (b.blocked === false) await db.prepare('DELETE FROM blocks WHERE user_id = ? AND target_id = ?').bind(me.id, id).run();
+        else {
+          const u = await db.prepare('SELECT id FROM users WHERE id = ?').bind(id).first();
+          if (!u) return fail('not_found', 404);
+          await db.prepare('INSERT OR IGNORE INTO blocks (user_id, target_id, t) VALUES (?, ?, ?)').bind(me.id, id, Date.now()).run();
+        }
+        return json({ ok: true, blocked: b.blocked !== false });
+      }
+    }
+    // Suppression définitive du compte depuis l'application (exigé par Apple) : on confirme avec le code secret
+    if (parts[0] === 'me' && !parts[1] && method === 'DELETE') {
+      const b = await readBody(req);
+      if (!sameStr(await hashPass(String(b.password || ''), me.salt), me.pass_hash)) return json({ error: 'badpass' }, 401);
+      const { results: ads } = await db.prepare('SELECT id, data FROM ads WHERE user_id = ?').bind(me.id).all();
+      for (const a of ads) { try { const v = JSON.parse(a.data).video; if (v) await dropVideo(db, v); } catch (e) { /* ignore */ } }
+      const { results: vids } = await db.prepare('SELECT id FROM videos WHERE user_id = ?').bind(me.id).all();
+      for (const v of vids) { try { await dropVideo(db, '/api/videos/' + v.id); } catch (e) { /* ignore */ } }
+      const { results: med } = await db.prepare('SELECT id FROM media WHERE user_id = ?').bind(me.id).all();
+      const { results: cs } = await db.prepare('SELECT id FROM convs WHERE buyer_id = ? OR seller_id = ?').bind(me.id, me.id).all();
+      const adIds = ads.map((a) => a.id), convIds = cs.map((c) => c.id);
+      const q = [];
+      for (const id of adIds) q.push(db.prepare('DELETE FROM reports WHERE ad_id = ?').bind(id), db.prepare('DELETE FROM ad_contacts WHERE ad_id = ?').bind(id));
+      for (const id of convIds) q.push(db.prepare('DELETE FROM messages WHERE conv_id = ?').bind(id));
+      q.push(
+        db.prepare('DELETE FROM convs WHERE buyer_id = ? OR seller_id = ?').bind(me.id, me.id),
+        db.prepare('DELETE FROM ads WHERE user_id = ?').bind(me.id),
+        db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(me.id),
+        db.prepare('DELETE FROM push_tokens WHERE user_id = ?').bind(me.id),
+        db.prepare('DELETE FROM follows WHERE follower_id = ? OR target_id = ?').bind(me.id, me.id),
+        db.prepare('DELETE FROM reviews WHERE author_id = ? OR target_id = ?').bind(me.id, me.id),
+        db.prepare('DELETE FROM blocks WHERE user_id = ? OR target_id = ?').bind(me.id, me.id),
+        db.prepare('DELETE FROM ad_contacts WHERE user_id = ?').bind(me.id),
+        db.prepare('UPDATE reports SET reporter_id = NULL WHERE reporter_id = ?').bind(me.id),
+        db.prepare('UPDATE prospects SET user_id = NULL, ad_id = NULL WHERE user_id = ?').bind(me.id),
+        db.prepare('DELETE FROM wa_otp WHERE phone = ?').bind(me.phone),
+        db.prepare('DELETE FROM wa_codes WHERE phone = ?').bind(me.phone),
+        db.prepare('DELETE FROM users WHERE id = ?').bind(me.id),
+      );
+      for (let i = 0; i < q.length; i += 50) await db.batch(q.slice(i, i + 50));
+      await dropMedia(db, med.map((o) => o.id));
+      return json({ ok: true });
+    }
     if (parts[0] === 'me') {
       if (method === 'GET') return json({ user: publicUser(me, env) });
       if (method === 'PUT') {
@@ -1363,11 +1420,13 @@ export async function onRequest(ctx) {
         const ids = cs.map((c) => c.id);
         const { results: ms } = await db.prepare(`SELECT * FROM messages WHERE conv_id IN (${ids.map(() => '?').join(',')}) ORDER BY t`).bind(...ids).all();
         const withMsg = new Set(ms.map((m) => m.conv_id));
+        const { results: bl } = await db.prepare('SELECT target_id FROM blocks WHERE user_id = ?').bind(me.id).all();
+        const myBlocks = new Set(bl.map((x) => x.target_id));
         // une conversation n'existe pour le vendeur (et dans la liste) qu'après le 1er message envoyé
         return json({ convs: cs.filter((c) => withMsg.has(c.id)).map((c) => {
           const buyer = c.buyer_id === me.id, read = buyer ? c.buyer_read : c.seller_read;
           const msgs = ms.filter((m) => m.conv_id === c.id).map((m) => ({ me: m.sender_id === me.id, txt: m.txt, t: m.t, img: m.img || '' }));
-          return { id: c.id, adId: c.ad_id, adPhoto: c.ad_photo || '', adTitle: c.ad_title || '', adDesc: c.ad_desc || '', title: c.title, seller: buyer ? c.seller_name : c.buyer_name, otherSince: buyer ? c.seller_created : c.buyer_created, otherCity: (buyer ? c.seller_city : c.buyer_city) || '', otherRead: buyer ? c.seller_read : c.buyer_read, otherId: buyer ? c.seller_id : c.buyer_id, otherAvatar: (buyer ? c.seller_avatar : c.buyer_avatar) || '', buyer, updated: c.updated, msgs, unread: msgs.filter((m) => !m.me && m.t > read).length };
+          return { id: c.id, adId: c.ad_id, adPhoto: c.ad_photo || '', adTitle: c.ad_title || '', adDesc: c.ad_desc || '', title: c.title, seller: buyer ? c.seller_name : c.buyer_name, otherSince: buyer ? c.seller_created : c.buyer_created, otherCity: (buyer ? c.seller_city : c.buyer_city) || '', otherRead: buyer ? c.seller_read : c.buyer_read, otherId: buyer ? c.seller_id : c.buyer_id, otherAvatar: (buyer ? c.seller_avatar : c.buyer_avatar) || '', buyer, updated: c.updated, iBlocked: myBlocks.has(buyer ? c.seller_id : c.buyer_id), msgs, unread: msgs.filter((m) => !m.me && m.t > read).length };
         }) });
       }
       if (!parts[1] && method === 'POST') {
@@ -1375,6 +1434,7 @@ export async function onRequest(ctx) {
         const ad = await db.prepare('SELECT * FROM ads WHERE id = ?').bind(String(b.adId || '')).first();
         if (!ad) return fail('not_found', 404);
         if (ad.user_id === me.id) return fail('own_ad');
+        if (await isBlocked(db, me.id, ad.user_id)) return fail('blocked_user', 403);
         let c = await db.prepare('SELECT id FROM convs WHERE ad_id = ? AND buyer_id = ?').bind(ad.id, me.id).first();
         if (!c) {
           c = { id: uid('c') };
@@ -1386,6 +1446,7 @@ export async function onRequest(ctx) {
       if (!c || (c.buyer_id !== me.id && c.seller_id !== me.id)) return fail('not_found', 404);
       const col = c.buyer_id === me.id ? 'buyer_read' : 'seller_read';
       if (parts[2] === 'messages' && method === 'POST') {
+        if (await isBlocked(db, c.buyer_id, c.seller_id)) return fail('blocked_user', 403);
         const b = await readBody(req);
         const txt = String(b.txt || '').trim().slice(0, 500);
         let img = null;
@@ -1406,6 +1467,13 @@ export async function onRequest(ctx) {
           data: { type: 'msg', conv: c.id },
         })));
         return json({ ok: true, t, img });
+      }
+      // Signaler la personne de cette conversation (arrive dans les signalements de l'administrateur)
+      if (parts[2] === 'report' && method === 'POST') {
+        const b = await readBody(req);
+        const other = c.buyer_id === me.id ? c.seller_id : c.buyer_id;
+        await db.prepare('INSERT INTO reports (ad_id, reporter_id, reason, t) VALUES (?, ?, ?, ?)').bind(c.ad_id, me.id, ('[messagerie] utilisateur ' + other + ' : ' + String(b.reason || '')).slice(0, 300), Date.now()).run();
+        return json({ ok: true });
       }
       if (parts[2] === 'read' && method === 'POST') {
         await db.prepare(`UPDATE convs SET ${col} = ? WHERE id = ?`).bind(Date.now(), c.id).run();
