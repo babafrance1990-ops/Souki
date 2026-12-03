@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <mask id="cy"><circle cx="108" cy="98" r="76" fill="#fff"/><circle cx="116" cy="90" r="71" fill="#000"/></mask>
+    <mask id="cg"><circle cx="104" cy="102" r="80" fill="#fff"/><circle cx="108" cy="98" r="77.5" fill="#000"/></mask>
+  </defs>
+  <circle cx="104" cy="102" r="80" fill="#0B6B3A" mask="url(#cg)"/>
+  <circle cx="108" cy="98" r="76" fill="#F2B632" mask="url(#cy)"/>
+  <path d="M174 12 C122 14 66 30 54 76 C44 116 68 156 110 156 C152 156 174 126 174 88 C174 60 170 36 174 12 Z" fill="#0B6B3A"/>
+  <path d="M80 84 A30 30 0 0 0 140 84 A33 22 0 0 1 80 84 Z" fill="#F2B632"/>
+  <path d="M110 50 l3.5 10.8 h11.4 l-9.2 6.7 3.5 10.8 -9.2 -6.7 -9.2 6.7 3.5 -10.8 -9.2 -6.7 h11.4 Z" fill="#F2B632"/>
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <g stroke="#FAF8F2" stroke-width="16">
+      <path d="M116 120 h10 l12 38 h36"/><circle cx="163" cy="131" r="16"/><path d="M175 143 l15 15"/>
+    </g>
+    <path d="M116 120 h10 l12 38 h36" stroke="#0B6B3A" stroke-width="6.5"/>
+    <path d="M131 134 h16" stroke="#0B6B3A" stroke-width="6.5"/>
+    <circle cx="163" cy="131" r="16" stroke="#0B6B3A" stroke-width="6.5" fill="#FAF8F2"/>
+    <path d="M154 126 a10 10 0 0 1 10 -6" stroke="#D21034" stroke-width="4"/>
+    <path d="M175 143 l15 15" stroke="#0B6B3A" stroke-width="8"/>
+  </g>
+  <circle cx="145" cy="172" r="5.5" fill="#D21034" stroke="#FAF8F2" stroke-width="3"/>
+  <circle cx="167" cy="172" r="5.5" fill="#D21034" stroke="#FAF8F2" stroke-width="3"/>
+</svg>
