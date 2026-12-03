@@ -1,6 +1,6 @@
 // Catégories Bi3li — mêmes identifiants et couleurs que le site (CATS dans public/index.html)
 export const CATEGORIES = [
-  { id: 'auto', fr: 'Véhicules', ar: 'سيارات ومركبات', c: '#9A3412', icon: '🚗' },
+  { id: 'auto', fr: 'Véhicules', ar: 'مركبات', c: '#9A3412', icon: '🚗' },
   { id: 'immo', fr: 'Immobilier', ar: 'عقارات', c: '#0B6B3A', icon: '🏠' },
   { id: 'phone', fr: 'Téléphones', ar: 'هواتف', c: '#5B4BA8', icon: '📱' },
   { id: 'menager', fr: 'Électroménager', ar: 'أجهزة منزلية', c: '#C2410C', icon: '🧊' },
