@@ -3995,7 +3995,7 @@ app.addEventListener('click',function(e){
   var a0=el.getAttribute('data-a');if((a0==='closesheet'||a0==='closefs')&&e.target.closest('[data-stop]')&&!e.target.closest('button'))return;
   var a=el.getAttribute('data-a'),id=el.getAttribute('data-id');
   switch(a){
-   case 'go':var tg=el.getAttribute('data-s');if(tg==='profile')S.profForm=null;if(tg==='admin'){S.adm=null;loadAdmin();}go(tg);break;
+   case 'go':var tg=el.getAttribute('data-s');if(tg==='home'&&S.screen==='home'&&el.classList.contains('tab')){var hs=app.querySelector('.scroll');if(hs)hs.scrollTo({top:0,behavior:'smooth'});S.hcol=false;var hh2=app.querySelector('.hdr.hhome');if(hh2)hh2.classList.remove('hcol');break;}if(tg==='profile')S.profForm=null;if(tg==='admin'){S.adm=null;loadAdmin();}go(tg);break;
    case 'chat':if(!S.user){S.after='chat';S.pendingAd=S.id;S.login={step:1,phone:'',code:'',name:'',err:''};go('login');}else openConv(byId(S.id));break;
    case 'openconv':var oc=convById(id);if(oc){if(oc.srv&&oc.unread)api('POST','convs/'+oc.id+'/read').catch(function(){});oc.unread=0;saveConvs();}S.convId=id;go('chat');break;
    case 'quick':var qi=document.getElementById('chatin'),qv=t(el.getAttribute('data-v'));if(!qi){sendMsg(qv);break;}qi.value=qv;try{qi.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}qi.focus();try{qi.setSelectionRange(qv.length,qv.length);}catch(e){}break;
