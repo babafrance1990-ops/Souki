@@ -242,7 +242,16 @@ textarea.inp{height:auto;padding:12px 14px;resize:none;line-height:1.5}
 .copts{position:relative;margin:0 12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:4px;box-shadow:0 6px 20px rgba(0,0,0,.12);z-index:5}
 .copts>button{display:flex;align-items:center;gap:10px;padding:10px;border:0;background:none;font:inherit;font-weight:700;text-align:start;border-radius:10px;cursor:pointer;color:inherit}.copts>button:hover{background:var(--bg)}.copts p{margin:4px 6px 8px;font-weight:700}
 .chatbar.cblk{display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--muted)}
-.hdr.hhome{position:sticky;top:0}.scroll{overflow-anchor:none}
+.hdr.hhome{position:sticky;top:0}
+/* accueil : en-tête plus fin (comme l'appli) pour laisser plus de place aux annonces */
+.hdr.hhome{padding:6px 12px 8px;gap:6px;border-radius:0 0 16px 16px}
+.hdr.hhome .logo{font-size:19px}.hdr.hhome .hlogo{width:24px;height:24px;border-radius:7px}
+.hdr.hhome .pill{height:30px;padding:0 10px;border-radius:15px;font-size:13px}
+.hdr.hhome .hsel{height:30px;border-radius:15px;font-size:14px}
+.hdr.hhome .searchbox{height:38px;border-radius:19px;padding:0 12px}.hdr.hhome .searchbox svg{width:18px;height:18px}
+.hdr.hhome .camq{width:30px;height:30px}.hdr.hhome .camq svg{width:19px;height:19px}
+.hdr.hhome .achip{height:28px;font-size:12px}
+.hdr.hhome .hcity{height:28px}.hdr.hhome .fbtn{height:28px;font-size:12px;padding-block:0}.scroll{overflow-anchor:none}
 .hrow1{max-height:64px;transition:max-height .22s ease,opacity .18s ease,margin .22s ease;overflow:hidden}
 .hdr.hcol{gap:0;padding-bottom:8px}.hdr.hcol .hrow1{max-height:0;opacity:0;margin:0;pointer-events:none}
 .hcity{display:none;align-items:center;gap:4px;max-width:120px;height:32px;padding:0 10px;border:0;border-radius:16px;background:#E8F1EA;color:var(--brand);font:inherit;font-size:13px;font-weight:800;cursor:pointer;flex-shrink:0}
