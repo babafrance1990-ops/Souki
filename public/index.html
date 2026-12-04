@@ -3060,7 +3060,7 @@ document.addEventListener('keydown',function(e){if(S.screen!=='login'||S.login.o
 // ou nom + code + confirmation (nouveau compte) ; après l'inscription, on propose de vérifier le numéro.
 V.login=function(){
   var L=S.login||(S.login={});var st=L.st||'phone';
-  function fld(id,k,lbl,type,max,ph,extra){return '<div class="field"><label for="'+id+'" style="font-weight:700">'+lbl+'</label><input id="'+id+'" class="inp" data-l2="'+k+'" '+type+' maxlength="'+max+'" value="'+esc(L[k]||'')+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+(extra||'')+' style="font-size:18px"></div>';}
+  function fld(id,k,lbl,type,max,ph,extra){return '<div class="field"><label for="'+id+'" style="font-weight:700;font-size:14px">'+lbl+'</label><input id="'+id+'" class="inp" data-l2="'+k+'" '+type+' maxlength="'+max+'" value="'+esc(L[k]||'')+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+(extra||'')+' style="font-size:18px"></div>';}
   var pinT=' type="password" inputmode="numeric" pattern="[0-9]*" dir="ltr"';
   var body=
     '<div class="l2row'+(st!=='phone'?' off':'')+'" dir="ltr"><span class="l2pre">+222</span><input id="l2phone" class="inp" data-l2="phone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="8" dir="ltr" autocomplete="tel-national" placeholder="XXXXXXXX" aria-label="'+esc(t('l2Phone'))+'" value="'+esc(L.phone||'')+'"'+(st!=='phone'?' disabled':'')+'></div>'+
