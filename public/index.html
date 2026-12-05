@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
+<meta name="apple-itunes-app" content="app-id=6841390327">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0B6B3A">
 <!--og--><meta property="og:type" content="website"><meta property="og:site_name" content="Bi3li"><meta property="og:title" content="بيعلي – Bi3li – petites annonces en Mauritanie"><meta property="og:description" content="Achetez et vendez près de chez vous : voitures, immobilier, téléphones, maison, emploi…"><meta property="og:image" content="/icon-512.png"><!--/og-->
@@ -606,6 +607,12 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 .chip.subt[aria-pressed="true"]{background:none;color:var(--brand);font-weight:800}
 .chip.subt[aria-pressed="true"] .ic{background:var(--brand);border-color:var(--brand);color:var(--brand-fg)}
 .flowhi{outline:3px solid var(--gold);outline-offset:3px;border-radius:12px;transition:outline-color .3s}
+.asbar{display:flex;align-items:center;gap:10px;margin:8px 12px 0;padding:10px 12px;background:#fff;border:1px solid var(--line,#e6e1d6);border-radius:14px}
+.asbar img{border-radius:10px;flex:none}.asbar b{display:block;font-size:14px}.asbar span{display:block;font-size:12px;color:var(--muted,#7a7468)}
+.asget{background:var(--green,#0d6b3d);color:#fff;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px;text-decoration:none;flex:none}
+.asx{background:none;border:0;font-size:22px;line-height:1;color:var(--muted,#7a7468);padding:2px 4px;flex:none}
+.asbtn{display:inline-flex;align-items:center;gap:8px;align-self:center;background:#000;color:#fff;padding:8px 16px;border-radius:12px;text-decoration:none}
+.asbtn span{display:flex;flex-direction:column;font-size:18px;font-weight:700;line-height:1.1}.asbtn small{font-size:11px;font-weight:500}
 </style>
 </head>
 <body>
@@ -2757,6 +2764,14 @@ function homeChips(){
     var on=!it.shop&&(S.cat||'')===it.id;
     return it.shop?'<button type="button" class="hchip" data-a="go" data-s="shops"><span style="color:'+it.c+'">'+svg(it.ic,17,2)+'</span><b>'+it.lbl+'</b></button>'
       :'<button type="button" class="hchip'+(on?' on':'')+'" data-a="cat" data-c="'+it.id+'"'+(on?' style="background:'+it.c+';border-color:'+it.c+'"':'')+' aria-pressed="'+on+'"><span style="color:'+(on?'#fff':it.c)+'">'+svg(it.ic,17,2)+'</span><b>'+it.lbl+'</b></button>';}).join('')+'</div>';}).join('')+'</div></div>';}
+// iPhone : bandeau « Télécharger l'appli sur l'App Store » (fermable, mémorisé)
+var APPSTORE='https://apps.apple.com/app/id6841390327';
+function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function appStoreBtn(){return '<a class="asbtn" href="'+APPSTORE+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span><small>'+(S.lang==='ar'?'حمّله من':'Télécharger dans')+'</small>App Store</span></a>';}
+function iosAppBanner(){var off=false;try{off=localStorage.getItem('asHide')==='1';}catch(e){}
+  if(!isIOS()||off)return '';
+  return '<div class="asbar"><img src="/icon-192.png" alt="" width="40" height="40"><div style="flex:1;min-width:0"><b>'+(S.lang==='ar'?'تطبيق بيعلي على آيفون':'L’appli Bi3li sur iPhone')+'</b><span>'+(S.lang==='ar'?'أسرع، مع الإشعارات':'Plus rapide, avec les notifications')+'</span></div>'+
+    '<a class="asget" href="'+APPSTORE+'" target="_blank" rel="noopener">'+(S.lang==='ar'?'تحميل':'Obtenir')+'</a><button class="asx" data-a="ashide" aria-label="'+(S.lang==='ar'?'إغلاق':'Fermer')+'">×</button></div>';}
 V.home=function(){
   var row1=!S.cat&&!S.allCats,CL=row1?['auto','immo'].map(function(id){return CATS.filter(function(c){return c.id===id;})[0];}).filter(Boolean).concat(CATS.filter(function(c){return c.id!=='auto'&&c.id!=='immo';})):CATS;
   var allT='<button class="ctile" data-a="allcats"><span class="ic allic">'+svg(row1?'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>':'<path d="m6 15 6-6 6 6"/>',26,2)+'</span><span>'+(row1?rt('allCatsT'):rt('lessCatsT'))+'</span></button>';
@@ -2765,7 +2780,7 @@ V.home=function(){
   var hoodRow=S.city==='Nouakchott'?'<div class="row hrow1" style="gap:6px">'+svg(I.pin,16)+'<label for="hoodsel" class="srh">'+t('hood')+'</label><select id="hoodsel" class="hsel" style="max-width:none;flex:1">'+
     '<option value="">'+t('allHoods')+'</option>'+hoodOptions(S.hood,true)+'</select></div>':'';
   var band=S.cat?'':'<button class="tabband" data-a="tabaski">'+svg(ICONS.anim,24,1.8)+'<span style="flex:1;min-width:0">'+t('tabBanner')+'</span><span class="tabgo">'+t('tabBannerSub')+'</span></button>';
-  return '<div class="scroll">'+verifyBanner()+'<header class="hdr hhome'+(S.hcol?' hcl':'')+'"><div class="row between hrow1"><button class="logo" data-a="gohome" aria-label="'+t('home')+'"><img class="hlogo" src="/icon-192.png" alt="" width="30" height="30">'+(S.lang==='ar'?'بيع<span>لي</span>':'Bi3<span>li</span>')+'</button><div class="row hcitybox">'+svg(I.pin,16)+'<label for="city" class="srh">'+t('city')+'</label><select id="city" class="hsel">'+opts+'</select></div><button class="pill" data-a="lang">'+(S.lang==='fr'?'عربي':'FR')+'</button></div>'+
+  return '<div class="scroll">'+verifyBanner()+iosAppBanner()+'<header class="hdr hhome'+(S.hcol?' hcl':'')+'"><div class="row between hrow1"><button class="logo" data-a="gohome" aria-label="'+t('home')+'"><img class="hlogo" src="/icon-192.png" alt="" width="30" height="30">'+(S.lang==='ar'?'بيع<span>لي</span>':'Bi3<span>li</span>')+'</button><div class="row hcitybox">'+svg(I.pin,16)+'<label for="city" class="srh">'+t('city')+'</label><select id="city" class="hsel">'+opts+'</select></div><button class="pill" data-a="lang">'+(S.lang==='fr'?'عربي':'FR')+'</button></div>'+
    '<div style="position:relative"><div class="searchbox">'+svg(I.search,20)+'<label for="q" class="srh">'+t('search')+'</label><input id="q" type="search" enterkeyhint="search" placeholder="'+t('search')+'" value="'+esc(S.q)+'" autocomplete="off"><button type="button" class="camq" data-a="visual" aria-label="'+t('imgSearch')+'" title="'+t('imgSearch')+'">'+svg(I.cam,22)+'</button><button type="button" class="hcity" data-a="hcity" aria-label="'+t('city')+'">'+svg(I.pin,14)+'<span>'+esc(S.city?city(S.city):t('allCities'))+'</span></button></div><div id="sugg" class="sugg" hidden></div></div>'+hoodRow+activeRow()+
    '</header>'+
    '<div class="sec" style="padding:10px 14px 0;gap:8px">'+(hideTiles()?'<button class="linkbtn showcats" data-a="showcats">'+svg(I.list,16)+t('showCats')+'</button>':'')+'<div id="catwrap">'+homeChips()+'</div>'+
@@ -5088,7 +5103,7 @@ var AB={fr:{t:'À propos de Bi3li',hero:'Le site de petites annonces de la Mauri
   why:'Pourquoi Bi3li ?',w1:'100 % gratuit pour publier et pour chercher',w2:'En arabe et en français',w3:'Toute la Mauritanie : Nouakchott, Nouadhibou, Rosso, Kiffa…',w4:'Prix en anciennes et en nouvelles ouguiyas',w5:'Boutiques et agences vérifiées',w6:'Fonctionne même avec une connexion faible (mode économie)',
   safe:'Conseils de sécurité',s1:'Voyez l’article avant de payer.',s2:'Rencontrez le vendeur dans un lieu public, de jour.',s3:'N’envoyez jamais d’argent à l’avance.',s4:'Une annonce vous semble suspecte ? Signalez-la avec le bouton « Signaler ».',
   app:'L’application Bi3li',appTxt:'Ajoutez Bi3li sur l’écran d’accueil de votre téléphone : il s’ouvre comme une application, sans rien télécharger.',inst:'Installer Bi3li sur mon téléphone',
-  andr:'Android : menu ⋮ de Chrome → « Ajouter à l’écran d’accueil ».',ios:'iPhone : bouton Partager de Safari → « Sur l’écran d’accueil ».',soon:'Bientôt aussi sur Google Play et l’App Store.',
+  andr:'Android : menu ⋮ de Chrome → « Ajouter à l’écran d’accueil ».',ios:'',soon:'Bientôt aussi sur Google Play.',
   ct:'Nous contacter',ctTxt:'Une question, un problème, une idée ? Écrivez-nous sur WhatsApp, nous répondons rapidement.',ctBtn:'Nous écrire sur WhatsApp',ctMsg:'Bonjour Bi3li, ',
   card:'Bi3li, c’est quoi ?',cardTxt:'Le site gratuit de petites annonces de la Mauritanie.',more:'Découvrir',menu:'À propos de Bi3li',menuCt:'Nous contacter (WhatsApp)'},
  ar:{t:'عن بيعلي',hero:'موقع الإعلانات المبوبة في موريتانيا: اشترِ وبِع بالقرب منك، مجاناً.',
@@ -5097,7 +5112,7 @@ var AB={fr:{t:'À propos de Bi3li',hero:'Le site de petites annonces de la Mauri
   why:'لماذا بيعلي؟',w1:'مجاني 100% للنشر والبحث',w2:'بالعربية والفرنسية',w3:'كل موريتانيا: نواكشوط، نواذيبو، روصو، كيفة…',w4:'الأسعار بالأوقية القديمة والجديدة',w5:'متاجر ووكالات موثقة',w6:'يعمل حتى مع اتصال ضعيف (وضع التوفير)',
   safe:'نصائح الأمان',s1:'شاهد المنتج قبل الدفع.',s2:'التقِ بالبائع في مكان عام وفي النهار.',s3:'لا ترسل المال مسبقاً أبداً.',s4:'إعلان مشبوه؟ أبلغ عنه بزر «إبلاغ».',
   app:'تطبيق بيعلي',appTxt:'أضف بيعلي إلى الشاشة الرئيسية لهاتفك: يفتح مثل التطبيق، بدون تحميل.',inst:'ثبّت بيعلي على هاتفي',
-  andr:'أندرويد: قائمة ⋮ في كروم ← «إضافة إلى الشاشة الرئيسية».',ios:'آيفون: زر المشاركة في سفاري ← «إضافة إلى الشاشة الرئيسية».',soon:'قريباً أيضاً على Google Play و App Store.',
+  andr:'أندرويد: قائمة ⋮ في كروم ← «إضافة إلى الشاشة الرئيسية».',ios:'',soon:'قريباً أيضاً على Google Play.',
   ct:'اتصل بنا',ctTxt:'سؤال، مشكلة، فكرة؟ راسلنا على واتساب، نرد بسرعة.',ctBtn:'راسلنا على واتساب',ctMsg:'السلام عليكم بيعلي، ',
   card:'ما هو بيعلي؟',cardTxt:'موقع الإعلانات المبوبة المجاني في موريتانيا.',more:'اكتشف',menu:'عن بيعلي',menuCt:'اتصل بنا (واتساب)'}};
 function ab(k){return (AB[S.lang]&&AB[S.lang][k])||AB.fr[k]||k;}
@@ -5137,12 +5152,12 @@ V.about=function(){
   var li=function(arr){return '<ul class="abl">'+arr.map(function(k){return '<li>'+svg(I.check,18,2.5)+'<span>'+ab(k)+'</span></li>';}).join('')+'</ul>';};
   var steps=function(arr){return '<ol class="abs">'+arr.map(function(k,i){return '<li><b>'+(i+1)+'</b><span>'+ab(k)+'</span></li>';}).join('')+'</ol>';};
   var box=function(h,body){return '<div class="box abox"><h2>'+h+'</h2>'+body+'</div>';};
-  var install=S.inst?'<button class="btn primary wide" data-a="abinst">'+svg(I.plus,18)+ab('inst')+'</button>':'<p class="meta" style="margin:0">'+ab('andr')+'<br>'+ab('ios')+'</p>';
+  var install=S.inst?'<button class="btn primary wide" data-a="abinst">'+svg(I.plus,18)+ab('inst')+'</button>':'<p class="meta" style="margin:0">'+ab('andr')+'</p>';
   return topbar(ab('t'),S.abBack||'account')+'<div class="scroll"><div class="sec" style="gap:14px">'+
     '<div class="abhero"><img src="/icon-192.png" alt="" width="64" height="64"><div class="abname">'+(S.lang==='ar'?'بيع<span>لي</span>':'Bi3<span>li</span>')+'</div><p>'+ab('hero')+'</p></div>'+
     box(ab('sell'),steps(['sell1','sell2','sell3']))+box(ab('buy'),steps(['buy1','buy2','buy3']))+
     box(ab('why'),li(['w1','w2','w3','w4','w5','w6']))+box(ab('safe'),li(['s1','s2','s3','s4']))+
-    box(ab('app'),'<p style="margin:0;line-height:1.5">'+ab('appTxt')+'</p>'+install+'<p class="meta" style="margin:0">'+ab('soon')+'</p>')+
+    box(ab('app'),'<p style="margin:0;line-height:1.5">'+ab('appTxt')+'</p>'+appStoreBtn()+install+'<p class="meta" style="margin:0">'+ab('soon')+'</p>')+
     box(ab('ct'),'<p style="margin:0;line-height:1.5">'+ab('ctTxt')+'</p>'+(waBtn('wide')||'<p class="meta">…</p>')+(S.support?'<p class="meta" dir="ltr" style="margin:0;text-align:center">+'+esc((function(n){n=String(n).replace(/\D/g,'');var r=n.replace(/^222/,'');return (n.length>8?'222 ':'')+r.replace(/(\d{2})(?=\d)/g,'$1 ');})(S.support))+'</p>':''))+
     '</div></div>';};
 function aboutCard(){return '<div class="box abcard"><div class="row" style="gap:12px;align-items:center"><img src="/icon-192.png" alt="" width="44" height="44" style="border-radius:12px"><div style="flex:1;min-width:0"><b style="font-size:16px">'+ab('card')+'</b><div class="meta">'+ab('cardTxt')+'</div></div></div>'+
@@ -5190,6 +5205,7 @@ app.addEventListener('click',function(e){var el=e.target.closest('[data-a]');if(
   if(a==='go'&&el.getAttribute('data-s')==='recruit'){if(S.rc){S.rc.list=null;S.rc.loading=false;}return;}
   if(a==='plate'){e.stopImmediatePropagation();plateStart();return;}
   if(a==='abopen'){e.stopImmediatePropagation();S.abBack=el.getAttribute('data-b')||'account';go('about');return;}
+  if(a==='ashide'){e.stopImmediatePropagation();try{localStorage.setItem('asHide','1');}catch(x){}render(true);return;}
   if(a==='abinst'){e.stopImmediatePropagation();if(S.inst){S.inst.prompt();S.inst.userChoice.then(function(){S.inst=null;render(true);}).catch(function(){});}return;}
   if(a==='allcats'){e.stopImmediatePropagation();S.allCats=!S.allCats;render(true);return;}
   if(a==='go'&&el.getAttribute('data-ft')){S.ftab=el.getAttribute('data-ft');S.smenu=null;}
