@@ -2514,14 +2514,10 @@ function hay(a){var o=a.car||a.veh||a.dev||a.mm||a.home||a.mo||a.bty||a.eqp||{},
 var BRAND_AR={Toyota:'تويوتا',Hyundai:'هيونداي',Mercedes:'مرسيدس',Nissan:'نيسان',Kia:'كيا',Peugeot:'بيجو',Renault:'رينو',Mitsubishi:'ميتسوبيشي',Ford:'فورد',Suzuki:'سوزوكي','Land Rover':'لاند روفر',Volkswagen:'فولكس فاجن',Honda:'هوندا',Isuzu:'ايسوزو',Samsung:'سامسونج',Apple:'ابل ايفون',Tecno:'تكنو',Infinix:'انفينكس',Itel:'ايتل',Xiaomi:'شاومي',Huawei:'هواوي',Oppo:'اوبو',LG:'ال جي',Sony:'سوني بلايستيشن',HP:'اتش بي',Dell:'ديل',Lenovo:'لينوفو',Yamaha:'ياماها',Midea:'ميديا'};
 function qMatch(a,q){var w=norm(q).split(/\s+/).filter(Boolean);if(!w.length)return true;var h=hay(a);for(var i=0;i<w.length;i++)if(h.indexOf(w[i])<0)return false;return true;}
 function hideTiles(){return false;}
-function gfCount(){var g=S.gf;return (g.date?1:0)+(g.seller?1:0)+(g.photo?1:0)+(g.nego?1:0)+(g.voice?1:0)+(g.deliv?1:0)+(g.pmin||g.pmax?1:0);}
+function gfCount(){var g=S.gf;return (g.date?1:0)+(g.seller?1:0)+(g.pmin||g.pmax?1:0);}
 function gfMatch(a){var g=S.gf;
   if(g.date){var lim=g.date==='today'?864e5:g.date==='7d'?7*864e5:30*864e5;if(Date.now()-a.t>lim)return false;}
   if(g.seller&&stypeOf(a)!==g.seller)return false;
-  if(g.photo&&!(a.photos&&a.photos.length))return false;
-  if(g.nego&&!a.nego)return false;
-  if(g.voice&&!a.voice)return false;
-  if(g.deliv&&!delivOf(a))return false;
   if(g.pmin&&a.price<+g.pmin)return false;
   if(g.pmax&&a.price>+g.pmax)return false;
   return true;}
@@ -2621,9 +2617,6 @@ function activeRow(){
   if(g.date)ch('date',t('dt_'+g.date));
   if(g.seller)ch('seller',t('se_'+g.seller));
   if(g.pmin||g.pmax)ch('price',t('priceChip').replace('{a}',g.pmin?num(g.pmin):'0').replace('{b}',g.pmax?num(g.pmax):'∞'));
-  if(g.photo)ch('photo',t('o_photo'));
-  if(g.nego)ch('nego',t('o_nego'));
-  if(g.voice)ch('voice',t('o_voice'));
   var n=gfCount();
   return '<div class="actrow">'+(S.cat||S.q.trim()?'<button type="button" class="fbtn hbtn" data-a="gohome" aria-label="'+t('home')+'">'+svg(I.home,18)+t('home')+'</button>':'')+(S.cat||S.q.trim()?'':'<button type="button" class="fbtn" data-a="openfs">'+svg(I.list,18)+t('filtersT')+(n?' ('+n+')':'')+'</button>')+chips.join('')+
     (chips.length>1?'<button type="button" class="achip clear" data-a="rmf" data-k="all">'+t('clearAll')+'</button>':'')+'</div>';}
@@ -2643,7 +2636,6 @@ function fsheetHTML(){
     '<div class="field"><label for="gfpmax" style="font-size:13px;font-weight:600">'+t('priceMax')+'</label><input id="gfpmax" class="inp" data-gf="pmax" inputmode="numeric" value="'+esc(g.pmax)+'" placeholder="—"></div></div></div>'+
    '<div class="field"><div class="legend">'+t('dateL')+'</div>'+chips('date',[['',t('dt_all')],['today',t('dt_today')],['7d',t('dt_7d')],['30d',t('dt_30d')]],g.date)+'</div>'+
    '<div class="field"><div class="legend">'+t('sellerL')+'</div>'+chips('seller',[['',t('se_all')],['part',t('se_part')],['pro',t('se_pro')]],g.seller)+'</div>'+
-   '<div class="field"><div class="legend">'+t('optL')+'</div><div class="swbox">'+box('photo',t('o_photo'),I.cam)+box('nego',t('o_nego'),'<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>')+box('deliv',t('o_deliv'),'<path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>')+box('voice',t('o_voice'),I.mic)+'</div></div>'+
    '<div class="field"><div class="legend">'+t('sortBy')+'</div>'+chips('sort',[['new',t('sortNew')],['low',t('sortLow')],['high',t('sortHigh')]],S.sort)+'</div>'+
    '</div><div class="fsfoot"><button type="button" class="fsclr" data-a="gfclear">'+t('fsClear')+'</button><button type="button" class="btn primary" data-a="closefs" id="fscount">'+t('fsOk')+' ('+filtered().length+')</button></div>'+
    '</div></div>';}
