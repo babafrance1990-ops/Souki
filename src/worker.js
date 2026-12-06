@@ -11,12 +11,14 @@ async function withAdPreview(request, env, url, id) {
     if (!row) return res;
     const a = JSON.parse(row.data);
     const old = a.punit === 'old';
-    const price = new Intl.NumberFormat('fr-FR').format(old ? (a.priceOld || (a.price || 0) * 10) : (a.price || 0)).replace(/\u202f|\u00a0/g, ' ') + (old ? ' UM (anciennes ouguiyas)' : ' MRU');
+    const price = new Intl.NumberFormat('fr-FR').format(old ? (a.priceOld || (a.price || 0) * 10) : (a.price || 0)).replace(/\u202f|\u00a0/g, '\u00a0') + (old ? '\u00a0UM (anciennes ouguiyas)' : '\u00a0MRU');
+    // Titre arabe + prix : isolat gauche-droite (⁦…⁩) + marques LRM, sinon WhatsApp affiche « MRU 000 300 »
+    const priceLtr = '\u2066\u200e' + price + '\u200e\u2069';
     const img = a.photos && a.photos[0] ? url.origin + a.photos[0] : url.origin + '/icon-512.png';
     const place = [a.hood, a.city].filter(Boolean).join(', ');
     const desc = (place ? place + ' · ' : '') + String(a.desc || '').slice(0, 140);
     const tags = '<meta property="og:type" content="website"><meta property="og:site_name" content="Bi3li">' +
-      '<meta property="og:title" content="' + esc((a.trip && /[\u0600-\u06FF]/.test(a.title || '') ? String(a.title).replace(/→/g, '←') : a.title) + ' – ' + price) + '">' +
+      '<meta property="og:title" content="' + esc((a.trip && /[\u0600-\u06FF]/.test(a.title || '') ? String(a.title).replace(/→/g, '←') : a.title) + ' – ' + priceLtr) + '">' +
       '<meta property="og:description" content="' + esc(desc) + '">' +
       '<meta property="og:image" content="' + esc(img) + '">' +
       '<meta property="og:url" content="' + esc(url.href) + '">' +
