@@ -104,6 +104,8 @@ h2{margin:0;font-size:17px;font-weight:700}
 .sheet.fsheet{max-height:88%;padding-bottom:16px}
 .fsfull{align-items:stretch}.fsfull .sheet.fsheet{max-height:none;height:100%;border-radius:0;display:flex;flex-direction:column}.fsfull .fsbody{flex:1;overflow:auto}.fshead{border-bottom:1px solid var(--line);padding-bottom:10px}
 .sheet.fsheet.again{animation:none}
+.fshead h2{font-size:26px;font-weight:800;margin:0}.fsx{width:40px;height:40px;border-radius:20px;border:none;background:#EDEDED;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink,#1a1a1a)}
+.fsfoot{display:flex;gap:12px;padding-top:12px;border-top:1px solid var(--line)}.fsfoot .fsclr{flex:1;border:none;background:#ECECEC;border-radius:16px;font:inherit;font-weight:800;font-size:17px;cursor:pointer;height:52px}.fsfoot .btn{flex:2.4;height:52px;border-radius:16px;font-size:17px}
 .fsbody{overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding-bottom:4px}
 .linkbtn.showcats{color:var(--brand);align-self:flex-start;display:flex;align-items:center;gap:6px;color:var(--brand);text-decoration:none;font-weight:800;font-size:14px}
 [hidden]{display:none!important}
@@ -236,6 +238,7 @@ textarea.inp{height:auto;padding:12px 14px;resize:none;line-height:1.5}
 .hcol{display:flex;flex-direction:column;gap:6px;align-items:stretch}.hchip{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 10px;border-radius:18px;border:1px solid var(--line);background:var(--card,#fff);font:inherit;color:inherit;white-space:nowrap;cursor:pointer;max-width:200px}
 .hchip b{font-size:13.5px;font-weight:700}.hchip.on b{color:#fff}
 .resbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;background:#1F2421;border-radius:28px;box-shadow:0 6px 18px rgba(0,0,0,.28);padding:0 6px;white-space:nowrap}
+.resbar .rbadge{min-width:22px;height:22px;border-radius:11px;background:var(--brand);color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
 .resbar i{width:1px;height:22px;background:rgba(255,255,255,.25)}
 .resbar button{display:flex;align-items:center;gap:7px;padding:12px 14px;border:none;background:none;color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.resbar button.on{color:#FFD166}
 .l2row{display:flex;align-items:stretch;border:1px solid var(--line,#e5e0d3);border-radius:12px;background:var(--bg);overflow:hidden}.l2row.off{opacity:.7}
@@ -793,7 +796,7 @@ var TX={
   stypeL:'Vous êtes',st_part:'Particulier',st_vendeur:'Vendeur',st_pro:'Commerçant (magasin, boutique)',sts_part:'Particulier',sts_vendeur:'Vendeur',sts_pro:'Commerçant',
   snameL:'Nom du magasin ou de l’entreprise',saddrL:'Adresse ou repère du magasin',saddrPh:'Ex. : marché Capitale, boutique n° 12',
   errStype:'Indiquez si vous êtes particulier ou commerçant.',errSname:'Indiquez le nom du magasin.',fl_pro:'Commerçant',fl_vendeur:'Vendeur',se_vendeur:'Vendeurs',zoneL:'Zone (wilaya, ville, quartier)',inW:'Toute la wilaya {w}',atPlace:'Annonces à {p}',qAtPlace:'« {q} » à {p}',didYouMean:'Vouliez-vous dire « {t} » ?',
-  filtersT:'Affiner',fsClear:'Effacer',sortT:'Trier',alertT:'M’alerter',barFilt:'Filtrer',barSave:'Enregistrer',barSaved:'Enregistré',alertOkT:'Alerte enregistrée',sortBy:'Trier par',dateL:'Date de publication',dt_all:'Toutes',dt_today:'Aujourd’hui',dt_7d:'7 derniers jours',dt_30d:'30 derniers jours',
+  filtersT:'Filtrer',fsClear:'Effacer',fsOk:'Valider',sortT:'Trier',alertT:'M’alerter',barFilt:'Filtrer',barSave:'Enregistrer',barSaved:'Enregistré',alertOkT:'Alerte enregistrée',sortBy:'Trier par',dateL:'Date de publication',dt_all:'Toutes',dt_today:'Aujourd’hui',dt_7d:'7 derniers jours',dt_30d:'30 derniers jours',
   sellerL:'Vendeur',se_all:'Tous',se_part:'Particuliers',se_pro:'Commerçants',priceL:'Prix (MRU)',optL:'Options',o_photo:'Avec photos',o_nego:'Prix à discuter',o_voice:'Avec annonce vocale',
   seeN:'Voir {n} annonces',clearAll:'Tout effacer',inCat:'« {q} » dans {c}',seeCat:'Voir la catégorie {c}',recentL:'Recherches récentes',clearRecent:'Effacer',priceChip:'Prix : {a} – {b}',
   fs_bebeEquip:'Équipement bébé',fs_mobEnfant:'Mobilier enfant',fs_vetBebe:'Vêtements bébé',fs_vetEnfant:'Vêtements enfants',fs_vetMat:'Vêtements maternité',fs_chausEnfant:'Chaussures enfants',
@@ -924,7 +927,7 @@ var TX={
   stypeL:'أنت',st_part:'فرد',st_vendeur:'بائع',st_pro:'تاجر (متجر، محل)',sts_part:'فرد',sts_vendeur:'بائع',sts_pro:'تاجر',
   snameL:'اسم المتجر أو الشركة',saddrL:'عنوان المتجر أو معلم قريب',saddrPh:'مثال: سوق العاصمة، محل رقم 12',
   errStype:'حدد إن كنت فرداً أو تاجراً.',errSname:'اكتب اسم المتجر.',fl_pro:'تاجر',fl_vendeur:'بائع',se_vendeur:'بائعون',zoneL:'المنطقة (ولاية، مدينة، حي)',inW:'كل ولاية {w}',atPlace:'إعلانات في {p}',qAtPlace:'«{q}» في {p}',didYouMean:'هل تقصد «{t}»؟',
-  filtersT:'تدقيق',fsClear:'مسح',sortT:'ترتيب',alertT:'نبّهني',barFilt:'تصفية',barSave:'حفظ',barSaved:'محفوظ',alertOkT:'تم حفظ التنبيه',sortBy:'ترتيب حسب',dateL:'تاريخ النشر',dt_all:'الكل',dt_today:'اليوم',dt_7d:'آخر 7 أيام',dt_30d:'آخر 30 يوماً',
+  filtersT:'فرز',fsClear:'مسح',fsOk:'تأكيد',sortT:'ترتيب',alertT:'نبّهني',barFilt:'فرز',barSave:'حفظ',barSaved:'محفوظ',alertOkT:'تم حفظ التنبيه',sortBy:'ترتيب حسب',dateL:'تاريخ النشر',dt_all:'الكل',dt_today:'اليوم',dt_7d:'آخر 7 أيام',dt_30d:'آخر 30 يوماً',
   sellerL:'البائع',se_all:'الكل',se_part:'أفراد',se_pro:'تجار',priceL:'السعر (أوقية)',optL:'خيارات',o_photo:'مع صور',o_nego:'السعر قابل للتفاوض',o_voice:'مع إعلان صوتي',
   seeN:'عرض النتائج ({n})',clearAll:'مسح الكل',inCat:'«{q}» في {c}',seeCat:'عرض فئة {c}',recentL:'عمليات البحث الأخيرة',clearRecent:'مسح',priceChip:'السعر: {a} – {b}',
   fs_bebeEquip:'تجهيزات الرضيع',fs_mobEnfant:'أثاث الأطفال',fs_vetBebe:'ملابس الرضع',fs_vetEnfant:'ملابس الأطفال',fs_vetMat:'ملابس الحوامل',fs_chausEnfant:'أحذية الأطفال',
@@ -2622,7 +2625,7 @@ function activeRow(){
   if(g.nego)ch('nego',t('o_nego'));
   if(g.voice)ch('voice',t('o_voice'));
   var n=gfCount();
-  return '<div class="actrow">'+(S.cat||S.q.trim()?'<button type="button" class="fbtn hbtn" data-a="gohome" aria-label="'+t('home')+'">'+svg(I.home,18)+t('home')+'</button>':'')+'<button type="button" class="fbtn" data-a="openfs">'+svg(I.list,18)+t('filtersT')+(n?' ('+n+')':'')+'</button>'+chips.join('')+
+  return '<div class="actrow">'+(S.cat||S.q.trim()?'<button type="button" class="fbtn hbtn" data-a="gohome" aria-label="'+t('home')+'">'+svg(I.home,18)+t('home')+'</button>':'')+(S.cat||S.q.trim()?'':'<button type="button" class="fbtn" data-a="openfs">'+svg(I.list,18)+t('filtersT')+(n?' ('+n+')':'')+'</button>')+chips.join('')+
     (chips.length>1?'<button type="button" class="achip clear" data-a="rmf" data-k="all">'+t('clearAll')+'</button>':'')+'</div>';}
 function fsheetHTML(){
   if(!S.fsheet)return '';
@@ -2632,7 +2635,7 @@ function fsheetHTML(){
   function box(k,l,ic){return '<label class="swrow"><span class="swic" style="background:#0B6B3A1A;color:var(--brand)">'+svg(ic,18)+'</span><span style="flex:1"><b style="font-size:15px">'+l+'</b></span><input type="checkbox" class="swi" role="switch" data-gfc="'+k+'"'+(g[k]?' checked':'')+' aria-label="'+esc(l)+'"></label>';}
   // Même ordre que l'application : lieu, prix, date, vendeur, options, tri ; « مسح » en haut, un seul bouton en bas
   return '<div class="sheet-wrap fsfull" data-a="closefs"><div class="sheet fsheet" role="dialog" aria-modal="true" aria-label="'+t('filtersT')+'" data-stop="1">'+
-   '<div class="row between fshead"><button type="button" class="icon" data-a="closefs" aria-label="'+t('close')+'">'+svg(I.close,22)+'</button><h2 style="font-size:19px;margin:0">'+t('filtersT')+'</h2><button type="button" class="linkbtn" data-a="gfclear" style="color:var(--brand);font-weight:700">'+t('fsClear')+'</button></div>'+
+   '<div class="row between fshead"><h2>'+t('filtersT')+'</h2><button type="button" class="fsx" data-a="closefs" aria-label="'+t('close')+'">'+svg(I.close,22)+'</button></div>'+
    '<div class="fsbody">'+
    '<div class="field"><label class="legend" for="fszone">'+t('zoneL')+'</label><select id="fszone" class="inp" data-fs="city"><option value="">'+t('allCities')+'</option>'+cityOptions(S.city,true)+'</select>'+
     (S.city==='Nouakchott'?'<label for="fshood" class="srh">'+t('hood')+'</label><select id="fshood" class="inp" data-fs="hood" style="margin-top:8px"><option value="">'+t('allHoods')+'</option>'+hoodOptions(S.hood,true)+'</select>':'')+'</div>'+
@@ -2642,7 +2645,7 @@ function fsheetHTML(){
    '<div class="field"><div class="legend">'+t('sellerL')+'</div>'+chips('seller',[['',t('se_all')],['part',t('se_part')],['pro',t('se_pro')]],g.seller)+'</div>'+
    '<div class="field"><div class="legend">'+t('optL')+'</div><div class="swbox">'+box('photo',t('o_photo'),I.cam)+box('nego',t('o_nego'),'<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>')+box('deliv',t('o_deliv'),'<path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>')+box('voice',t('o_voice'),I.mic)+'</div></div>'+
    '<div class="field"><div class="legend">'+t('sortBy')+'</div>'+chips('sort',[['new',t('sortNew')],['low',t('sortLow')],['high',t('sortHigh')]],S.sort)+'</div>'+
-   '</div><div style="padding-top:8px"><button type="button" class="btn primary wide" data-a="closefs" id="fscount" style="height:52px">'+tc('seeN',filtered().length)+'</button></div>'+
+   '</div><div class="fsfoot"><button type="button" class="fsclr" data-a="gfclear">'+t('fsClear')+'</button><button type="button" class="btn primary" data-a="closefs" id="fscount">'+t('fsOk')+' ('+filtered().length+')</button></div>'+
    '</div></div>';}
 
 
@@ -3291,7 +3294,7 @@ function searchSaved(){var k=sKey(curSearch());return S.searches.some(function(x
 function svOffer(){if(!(S.q.trim()||S.cat))return false;var k=sKey(curSearch());if(S.svJust===k)return true;if((S.svDis||{})[k]||searchSaved())return false;return true;}
 function doSaveSearch(ns){var k=sKey(ns);S.searches=S.searches.filter(function(x){return sKey(x)!==k&&!(x.q===ns.q&&x.cat===ns.cat&&x.city===ns.city&&x.hood===ns.hood&&JSON.stringify(x.f||null)===JSON.stringify(ns.f||null));});S.searches.unshift(ns);saveSearches();}
 function resBar(){var n=gfCount(),k=sKey(curSearch()),done=S.svJust===k||searchSaved();
-  return '<div class="resbar"><button type="button" data-a="openfs"'+(n?' class="on"':'')+'>'+svg('<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>',19,2)+'<span>'+t('barFilt')+(n?' ('+n+')':'')+'</span></button><i></i>'+
+  return '<div class="resbar"><button type="button" data-a="openfs"'+(n?' class="on"':'')+'>'+svg('<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>',19,2)+'<span>'+t('barFilt')+'</span>'+(n?'<b class="rbadge">'+n+'</b>':'')+'</button><i></i>'+
    '<button type="button" data-a="'+(done?'go':'savesearch')+'"'+(done?' data-s="favs" class="on"':'')+'>'+svg(done?'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><path d="m9 10 2 2 4-4"/>':'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',19,2)+'<span>'+t(done?'barSaved':'barSave')+'</span></button><i></i>'+
    '<button type="button" data-a="openfs">'+svg('<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',19,2)+'<span>'+t('sortT')+'</span></button></div>';}
 function alertFab(){if(!S.fsheet&&!S.refOpen&&(S.q.trim()||S.cat))return resBar();if(S.fsheet||S.refOpen||!svOffer()||!filtered().length)return '';var k=sKey(curSearch()),done=S.svJust===k;
@@ -4337,7 +4340,7 @@ app.addEventListener('input',function(e){
   var el=e.target;
   if(el.id==='q'){S.q=el.value;var l=app.querySelector('#list');if(l)l.innerHTML=listHTML();updateSugg();return;}
   var xsk=el.getAttribute('data-xs');if(xsk&&el.tagName==='INPUT'){var xv=el.getAttribute('data-xn')?el.value.replace(/\D/g,''):el.value;if(xv!==el.value)el.value=xv;S[xsk][el.getAttribute('data-xk')]=xv;var xl=app.querySelector('#list');if(xl)xl.innerHTML=listHTML();return;}
-  var gfk=el.getAttribute('data-gf');if(gfk){var gv=el.value.replace(/\D/g,'');if(gv!==el.value)el.value=gv;S.gf[gfk]=gv;var ll2=app.querySelector('#list');if(ll2)ll2.innerHTML=listHTML();var fc=app.querySelector('#fscount');if(fc)fc.textContent=tc('seeN',filtered().length);return;}
+  var gfk=el.getAttribute('data-gf');if(gfk){var gv=el.value.replace(/\D/g,'');if(gv!==el.value)el.value=gv;S.gf[gfk]=gv;var ll2=app.querySelector('#list');if(ll2)ll2.innerHTML=listHTML();var fc=app.querySelector('#fscount');if(fc)fc.textContent=t('fsOk')+' ('+filtered().length+')';return;}
   var prk=el.getAttribute('data-pro');if(prk&&S.proForm){S.proForm[prk]=el.value;return;}
   if(el.getAttribute('data-fg')&&S.fg){var fv=el.value.replace(/\D/g,'').slice(-8);if(fv!==el.value)el.value=fv;S.fg.phone=fv;return;}
   if(el.getAttribute('data-otp')&&S.otp){var ov2=el.value.replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x660);}).replace(/\D/g,'').slice(0,6);if(ov2!==el.value)el.value=ov2;S.otp.code=ov2;if(ov2.length===6)otpCheck();return;}
