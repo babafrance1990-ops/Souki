@@ -1,4 +1,8 @@
 import { search as searchAds } from './shared/search.js';
+import { groupById, inCat } from './shared/catGroups.js';
+// Liste des catégories et types pour la catégorie proposée par l'IA (identifiants des sous-catégories de l'appli)
+const CAT_LIST = "alim: dattes=Dattes et fruits secs; fruits=Fruits et légumes; viande=Viande et poisson; lait=Lait et produits laitiers; cereales=Riz, céréales et farine; huile=Huiles et beurre; the=Thé, sucre et épices; miel=Miel et produits naturels; maison=Plats et gâteaux faits maison; gros=Vente en gros\\nequip: constr=Construction; sanit=Carrelage et sanitaire; elec=Électricité; outils=Outils; agri=Agriculture et irrigation; commerce=Équipement de commerce et restaurant; portes=Portes, fenêtres et aluminium; secu=Sécurité et protection; other=Autres\\nbeaute: parfum=Parfums et encens; makeup=Maquillage; soins=Soins visage et corps; cheveux=Cheveux; meches=Mèches et perruques; henne=Henné et produits traditionnels; rasage=Rasage et épilation; appbeaute=Appareils de beauté; coffret=Coffrets cadeaux; medical=Matériel médical\\nauto: car=Voiture; rental=Location de voiture; bus=Bus / minibus; truck=Camion; moto=Moto / scooter; bike=Vélo; parts=Équipement auto (pièces); service=Service mécanique\\nphone: smart=Smartphone; basic=Téléphone simple; tab=Tablette; acctel=Accessoire téléphone\\nmulti: laptop=Ordinateur portable; desktop=Ordinateur de bureau; tv=Télévision; console=Console de jeux; accpc=Accessoire informatique; solar=Solaire & batteries; gen=Groupe électrogène; other=Autre appareil\\nmenager: fridge=Réfrigérateur; washer=Machine à laver; clim=Climatiseur; freezer=Congélateur; oven=Four; cooker=Cuisinière / gazinière; micro=Micro-ondes; fan=Ventilateur; heater=Chauffe-eau; small=Petit électroménager; other_i=Autre\\nmaison: salon=Salon; ameub=Ameublement; table=Tables et chaises; tapis=Tapis et moquette; deco=Décoration; cuisine=Cuisine et service à thé\\nmode: tradF=Melhfa et tenues femmes; tradM=Daraa et tenues hommes; clothesF=Vêtements femmes; clothesM=Vêtements hommes; shoesF=Chaussures femmes; shoesM=Chaussures hommes; bags=Sacs et valises; watches=Montres; jewelry=Bijoux; glasses=Lunettes\\nfam: bebeEquip=Équipement bébé; mobEnfant=Mobilier enfant; vetBebe=Vêtements bébé; vetEnfant=Vêtements enfants; vetMat=Vêtements maternité; chausEnfant=Chaussures enfants; bijouxEnfant=Montres & bijoux enfants; accEnfant=Accessoires & bagagerie enfants; jouets=Jeux & jouets; babysit=Baby-sitting; aideDom=Aide à domicile\\ncovoit: offer=Conducteur : je propose des places; demand=Passager : je cherche un trajet\\nanim: mouton=Mouton; chevre=Chèvre; chameau=Chameau; vache=Vache; volaille=Volaille; autre=Autre\\njob: offer=Offre; demand=Demande\\nserv: elec=Électricien; plomb=Plombier; macon=Maçonnerie; peint=Peinture; clim=Climatisation & froid; repFrigo=Réparation de frigos; repTel=Réparation de téléphones; couture=Couture; cours=Cours particuliers; transport=Transport & déménagement; fete=Location pour fêtes; menage=Ménage & nettoyage; domest=Employée de maison; autreS=Autre service\\nimmo: apt=Appartement; house=Maison; villa=Villa; duplex=Duplex; room=Chambre; shop=Boutique; office=Bureau; warehouse=Entrepôt; land=Terrain; building=Immeuble; farm=Ferme (+ deal: sale|rent)\\nautre: (no type)";
+const CAT_OK = {"alim": ["dattes", "fruits", "viande", "lait", "cereales", "huile", "the", "miel", "maison", "gros", "sanit", "elec", "outils", "agri", "commerce", "portes", "secu", "other", "makeup", "soins", "cheveux", "meches", "henne", "rasage", "appbeaute", "coffret", "medical", "rental", "bus", "truck", "moto", "bike", "parts", "service", "basic", "tab", "acctel", "desktop", "tv", "console", "accpc", "solar", "gen", "other", "washer", "clim", "freezer", "oven", "cooker", "micro", "fan", "heater", "small", "other_i", "ameub", "table", "tapis", "deco", "cuisine", "tradM", "clothesF", "clothesM", "shoesF", "shoesM", "bags", "watches", "jewelry", "glasses", "mobEnfant", "vetBebe", "vetEnfant", "vetMat", "chausEnfant", "bijouxEnfant", "accEnfant", "jouets", "babysit", "aideDom", "demand", "chevre", "chameau", "vache", "volaille", "autre", "demand", "plomb", "macon", "peint", "clim", "repFrigo", "repTel", "couture", "cours", "transport", "fete", "menage", "domest", "autreS", "house", "villa", "duplex", "room", "shop", "office", "warehouse", "land", "building", "farm"]};
 import { recognise } from './vision.js';
 // Bi3li API — Cloudflare Pages Function, base de données D1 (binding "DB").
 // Toutes les routes /api/* passent ici.
@@ -281,7 +285,7 @@ const normQ = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[̀
 // Une annonce correspond-elle à une recherche enregistrée (alerte) ? Version simple de la recherche du site (sans les synonymes).
 function alertMatch(a, s) {
   if (!s || s.alert === false) return false;
-  if (s.cat && a.cat !== s.cat) return false;
+  if (s.cat && !inCat(a.cat, s.cat)) return false; // grande catégorie (ex. 'tech') ou catégorie d'origine
   if (s.city && !String(s.city).startsWith('w:') && a.city !== s.city) return false;
   if (s.hood && !String(s.hood).startsWith('w:') && a.hood !== s.hood) return false;
   if (s.pmin && !(a.price >= +s.pmin)) return false;
@@ -738,7 +742,7 @@ export async function onRequest(ctx) {
       const CANDIDATES = 2000;
       const where = ['COALESCE(u.blocked, 0) = 0', 'a.created < ?'];
       const args = [before];
-      if (cat) { where.push("json_extract(a.data, '$.cat') = ?"); args.push(cat); }
+      if (cat) { const cs = (groupById(cat) || { cats: [cat] }).cats; where.push("json_extract(a.data, '$.cat') IN (" + cs.map(() => '?').join(',') + ')'); args.push(...cs); }
       const { results } = await db.prepare(`SELECT a.* FROM ads a JOIN users u ON u.id = a.user_id WHERE ${where.join(' AND ')} ORDER BY a.created DESC LIMIT ?`)
         .bind(...args, CANDIDATES).all();
       const hits = searchAds(results.map(adOut), { q: sp.get('q') || '', cat, f });
@@ -867,6 +871,30 @@ export async function onRequest(ctx) {
         } catch (e) { /* modèle suivant */ }
       }
       return json({ lines: [] });
+    }
+    // Catégorie proposée à partir du titre ou de la description (dépôt d'annonce). Petit modèle rapide :
+    // ≈ 3 « neurones » par demande (≈ 0,00004 $). 40 demandes par jour et par compte.
+    if (parts[0] === 'ai' && parts[1] === 'cat' && method === 'POST') {
+      const b = await readBody(req);
+      const text = String(b.text || '').replace(/\s+/g, ' ').slice(0, 300).trim();
+      if (text.length < 3 || !env.AI) return json({});
+      const r = await db.prepare('SELECT COUNT(*) AS n FROM imgsearch WHERE who = ? AND t > ?').bind('cat:' + me.id, Date.now() - 86400000).first();
+      if (((r && r.n) || 0) >= 40) return json({ limit: true });
+      await db.prepare('INSERT INTO imgsearch (who, t) VALUES (?, ?)').bind('cat:' + me.id, Date.now()).run();
+      const ask = 'Classify this classified ad from Mauritania (French, Arabic or Hassaniya) into ONE category and ONE type from this list (format "category: typeId=label; ..."):\n' + CAT_LIST +
+        '\nAnswer ONLY with JSON like {"cat":"phone","sub":"smart"} (for immo add "deal":"sale" or "rent" and use "kind" instead of "sub"). If unsure use {"cat":"autre"}.\nAd: ' + text;
+      for (const mdl of ['@cf/meta/llama-3.1-8b-instruct-fp8-fast', '@cf/google/gemma-3-12b-it']) {
+        try {
+          const j = aiJson(aiPick(await env.AI.run(mdl, { messages: [{ role: 'user', content: ask }], max_tokens: 60, temperature: 0 })));
+          if (j && CAT_OK[j.cat]) {
+            const out = { cat: j.cat };
+            if (j.cat === 'immo') { if (j.deal === 'rent' || j.deal === 'sale') out.deal = j.deal; if (CAT_OK.immo.includes(j.kind || j.sub)) out.kind = j.kind || j.sub; }
+            else if (CAT_OK[j.cat].includes(j.sub)) out.sub = j.sub;
+            return json(out);
+          }
+        } catch (e) { /* modèle suivant */ }
+      }
+      return json({});
     }
     if (parts[0] === 'ai' && parts[1] === 'parse' && method === 'POST') {
       const b = await readBody(req);
