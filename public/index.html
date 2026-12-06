@@ -104,6 +104,18 @@ h2{margin:0;font-size:17px;font-weight:700}
 .sheet.fsheet{max-height:88%;padding-bottom:16px}
 .fsfull{align-items:stretch}.fsfull .sheet.fsheet{max-height:none;height:100%;border-radius:0;display:flex;flex-direction:column}.fsfull .fsbody{flex:1;overflow:auto}.fshead{border-bottom:1px solid var(--line);padding-bottom:10px}
 .sheet.fsheet.again{animation:none}
+.fgrid{display:flex;flex-wrap:wrap;column-gap:16px;row-gap:18px;padding-top:6px}.fcell{flex:1 1 calc(50% - 8px);min-width:calc(50% - 8px)}.ffull{flex-basis:100%;margin-bottom:-8px}
+.flbl{display:block;font-size:15px;font-weight:700;margin-bottom:6px}
+.fdrop{width:100%;display:flex;align-items:center;gap:6px;padding:10px 0;border:none;border-bottom:1.5px solid var(--line);background:none;font:inherit;font-size:15px;color:var(--muted);cursor:pointer;text-align:start;position:relative}
+.fdrop span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fdrop.on{color:var(--brand);border-bottom:2.5px solid var(--brand)}
+.fdrop.fsel select{flex:1;appearance:none;-webkit-appearance:none;border:none;background:none;font:inherit;font-size:15px;color:inherit;padding:0;outline:none;min-width:0}.fdrop.fsel svg{pointer-events:none}
+.fbox{height:50px;border-radius:14px}
+.fsheet{position:relative}.fpkdim{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:5}
+.fpk{position:absolute;left:0;right:0;bottom:0;z-index:6;background:#fff;border-radius:18px 18px 0 0;padding:16px;max-height:75%;display:flex;flex-direction:column}
+.fpk h3{margin:0 0 10px;font-size:17px}.fpklist{overflow:auto;flex:1}
+.fpkrow{width:100%;display:flex;align-items:center;gap:12px;padding:12px 6px;border:none;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:16px;cursor:pointer;text-align:start;color:inherit}
+.fpkrow.on{background:#0B6B3A12;color:var(--brand);font-weight:800}.fpkt{flex:1}.fpkic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.fpkclose{margin-top:12px;border:none;background:#EEF5F0;color:var(--brand);border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
 .fshead h2{font-size:26px;font-weight:800;margin:0}.fsx{width:40px;height:40px;border-radius:20px;border:none;background:#EDEDED;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink,#1a1a1a)}
 .fsfoot{display:flex;gap:12px;padding-top:12px;border-top:1px solid var(--line)}.fsfoot .fsclr{flex:1;border:none;background:#ECECEC;border-radius:16px;font:inherit;font-weight:800;font-size:17px;cursor:pointer;height:52px}.fsfoot .btn{flex:2.4;height:52px;border-radius:16px;font-size:17px}
 .fsbody{overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding-bottom:4px}
@@ -796,7 +808,7 @@ var TX={
   stypeL:'Vous êtes',st_part:'Particulier',st_vendeur:'Vendeur',st_pro:'Commerçant (magasin, boutique)',sts_part:'Particulier',sts_vendeur:'Vendeur',sts_pro:'Commerçant',
   snameL:'Nom du magasin ou de l’entreprise',saddrL:'Adresse ou repère du magasin',saddrPh:'Ex. : marché Capitale, boutique n° 12',
   errStype:'Indiquez si vous êtes particulier ou commerçant.',errSname:'Indiquez le nom du magasin.',fl_pro:'Commerçant',fl_vendeur:'Vendeur',se_vendeur:'Vendeurs',zoneL:'Zone (wilaya, ville, quartier)',inW:'Toute la wilaya {w}',atPlace:'Annonces à {p}',qAtPlace:'« {q} » à {p}',didYouMean:'Vouliez-vous dire « {t} » ?',
-  filtersT:'Filtrer',fsClear:'Effacer',fsOk:'Valider',sortT:'Trier',alertT:'M’alerter',barFilt:'Filtrer',barSave:'Enregistrer',barSaved:'Enregistré',alertOkT:'Alerte enregistrée',sortBy:'Trier par',dateL:'Date de publication',dt_all:'Toutes',dt_today:'Aujourd’hui',dt_7d:'7 derniers jours',dt_30d:'30 derniers jours',
+  filtersT:'Filtrer',fsClear:'Effacer',fsOk:'Valider',fsCat:'Catégorie',fsSub:'Sous-catégorie',fsAll:'Toutes',fsPlace:'Lieu',sortT:'Trier',alertT:'M’alerter',barFilt:'Filtrer',barSave:'Enregistrer',barSaved:'Enregistré',alertOkT:'Alerte enregistrée',sortBy:'Trier par',dateL:'Date de publication',dt_all:'Toutes',dt_today:'Aujourd’hui',dt_7d:'7 derniers jours',dt_30d:'30 derniers jours',
   sellerL:'Vendeur',se_all:'Tous',se_part:'Particuliers',se_pro:'Commerçants',priceL:'Prix (MRU)',optL:'Options',o_photo:'Avec photos',o_nego:'Prix à discuter',o_voice:'Avec annonce vocale',
   seeN:'Voir {n} annonces',clearAll:'Tout effacer',inCat:'« {q} » dans {c}',seeCat:'Voir la catégorie {c}',recentL:'Recherches récentes',clearRecent:'Effacer',priceChip:'Prix : {a} – {b}',
   fs_bebeEquip:'Équipement bébé',fs_mobEnfant:'Mobilier enfant',fs_vetBebe:'Vêtements bébé',fs_vetEnfant:'Vêtements enfants',fs_vetMat:'Vêtements maternité',fs_chausEnfant:'Chaussures enfants',
@@ -927,7 +939,7 @@ var TX={
   stypeL:'أنت',st_part:'فرد',st_vendeur:'بائع',st_pro:'تاجر (متجر، محل)',sts_part:'فرد',sts_vendeur:'بائع',sts_pro:'تاجر',
   snameL:'اسم المتجر أو الشركة',saddrL:'عنوان المتجر أو معلم قريب',saddrPh:'مثال: سوق العاصمة، محل رقم 12',
   errStype:'حدد إن كنت فرداً أو تاجراً.',errSname:'اكتب اسم المتجر.',fl_pro:'تاجر',fl_vendeur:'بائع',se_vendeur:'بائعون',zoneL:'المنطقة (ولاية، مدينة، حي)',inW:'كل ولاية {w}',atPlace:'إعلانات في {p}',qAtPlace:'«{q}» في {p}',didYouMean:'هل تقصد «{t}»؟',
-  filtersT:'فرز',fsClear:'مسح',fsOk:'تأكيد',sortT:'ترتيب',alertT:'نبّهني',barFilt:'فرز',barSave:'حفظ',barSaved:'محفوظ',alertOkT:'تم حفظ التنبيه',sortBy:'ترتيب حسب',dateL:'تاريخ النشر',dt_all:'الكل',dt_today:'اليوم',dt_7d:'آخر 7 أيام',dt_30d:'آخر 30 يوماً',
+  filtersT:'فرز',fsClear:'مسح',fsOk:'تأكيد',fsCat:'الفئة',fsSub:'الفئة الفرعية',fsAll:'الكل',fsPlace:'المكان',sortT:'ترتيب',alertT:'نبّهني',barFilt:'فرز',barSave:'حفظ',barSaved:'محفوظ',alertOkT:'تم حفظ التنبيه',sortBy:'ترتيب حسب',dateL:'تاريخ النشر',dt_all:'الكل',dt_today:'اليوم',dt_7d:'آخر 7 أيام',dt_30d:'آخر 30 يوماً',
   sellerL:'البائع',se_all:'الكل',se_part:'أفراد',se_pro:'تجار',priceL:'السعر (أوقية)',optL:'خيارات',o_photo:'مع صور',o_nego:'السعر قابل للتفاوض',o_voice:'مع إعلان صوتي',
   seeN:'عرض النتائج ({n})',clearAll:'مسح الكل',inCat:'«{q}» في {c}',seeCat:'عرض فئة {c}',recentL:'عمليات البحث الأخيرة',clearRecent:'مسح',priceChip:'السعر: {a} – {b}',
   fs_bebeEquip:'تجهيزات الرضيع',fs_mobEnfant:'أثاث الأطفال',fs_vetBebe:'ملابس الرضع',fs_vetEnfant:'ملابس الأطفال',fs_vetMat:'ملابس الحوامل',fs_chausEnfant:'أحذية الأطفال',
@@ -2622,23 +2634,37 @@ function activeRow(){
     (chips.length>1?'<button type="button" class="achip clear" data-a="rmf" data-k="all">'+t('clearAll')+'</button>':'')+'</div>';}
 function fsheetHTML(){
   if(!S.fsheet)return '';
-  var g=S.gf;
-  function chips(k,list,cur){return '<div class="fchips">'+list.map(function(x){return '<button type="button" class="chip" data-a="gfset" data-k="'+k+'" data-v="'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>';}
-  // Options en interrupteurs (comme l'application)
-  function box(k,l,ic){return '<label class="swrow"><span class="swic" style="background:#0B6B3A1A;color:var(--brand)">'+svg(ic,18)+'</span><span style="flex:1"><b style="font-size:15px">'+l+'</b></span><input type="checkbox" class="swi" role="switch" data-gfc="'+k+'"'+(g[k]?' checked':'')+' aria-label="'+esc(l)+'"></label>';}
-  // Même ordre que l'application : lieu, prix, date, vendeur, options, tri ; « مسح » en haut, un seul bouton en bas
+  var g=S.gf,ar=S.lang==='ar',grp=S.cat?(grpById(S.cat)||grpOf(S.cat)):null;
+  var GRID='<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>';
+  function nm(x){return String(x[S.lang]).replace(/&shy;|­/g,'');}
+  // Listes (comme l'appli) : [valeur, libellé, icône, couleur]
+  var L={
+   cat:{l:t('fsCat'),k:'cat',cur:grp?grp.id:'',o:[['',t('fsAll'),GRID,'#0B6B3A']].concat(GROUPS.map(function(x){return [x.id,nm(x),ICONS[x.id]||ICONS[x.cats[0]]||I.list,x.c];}))},
+   date:{l:t('dateL'),k:'date',cur:g.date||'',o:[['',t('dt_all')],['today',t('dt_today')],['7d',t('dt_7d')],['30d',t('dt_30d')]]},
+   seller:{l:t('sellerL'),k:'seller',cur:g.seller||'',o:[['',t('se_all')],['part',t('se_part')],['pro',t('se_pro')]]},
+   sort:{l:t('sortBy'),k:'sort',cur:S.sort||'new',o:[['new',t('sortNew')],['low',t('sortLow')],['high',t('sortHigh')]]}};
+  if(grp&&grp.cats.length>1)L.sub={l:t('fsSub'),k:'cat',cur:S.cat===grp.id?grp.id:S.cat,o:[[grp.id,t('fsAll'),GRID,grp.c]].concat(grp.cats.map(function(c){var x=CATS.filter(function(y){return y.id===c;})[0]||{fr:c,ar:c};return [c,nm(x),ICONS[c]||I.list,x.c];}))};
+  var CHEV=svg('<path d="m6 9 6 6 6-6"/>',20);
+  function drop(id){var d=L[id];var cur=d.o.filter(function(x){return x[0]===d.cur;})[0]||d.o[0];var on=d.cur!==d.o[0][0];
+    return '<div class="fcell"><div class="flbl">'+d.l+'</div><button type="button" class="fdrop'+(on?' on':'')+'" data-a="fpickopen" data-k="'+id+'"><span>'+cur[1]+'</span>'+CHEV+'</button></div>';}
+  function sel(id,lbl,inner){return '<div class="fcell"><label class="flbl" for="'+id+'">'+lbl+'</label><div class="fdrop fsel">'+inner+CHEV+'</div></div>';}
+  var pick='';
+  if(S.fpick&&L[S.fpick]){var d=L[S.fpick];
+    pick='<div class="fpkdim" data-a="fpickclose"></div><div class="fpk"><h3>'+d.l+'</h3><div class="fpklist">'+d.o.map(function(x){var on=x[0]===d.cur;
+      return '<button type="button" class="fpkrow'+(on?' on':'')+'" data-a="gfset" data-k="'+d.k+'" data-v="'+x[0]+'">'+(x[2]?'<span class="fpkic" style="background:'+x[3]+'1A;color:'+x[3]+'">'+svg(x[2],20)+'</span>':'')+'<span class="fpkt">'+x[1]+'</span>'+(on?svg(I.check||'<path d="M20 6 9 17l-5-5"/>',20):'')+'</button>';}).join('')+
+      '</div><button type="button" class="fpkclose" data-a="fpickclose">'+t('close')+'</button></div>';}
   return '<div class="sheet-wrap fsfull" data-a="closefs"><div class="sheet fsheet" role="dialog" aria-modal="true" aria-label="'+t('filtersT')+'" data-stop="1">'+
    '<div class="row between fshead"><h2>'+t('filtersT')+'</h2><button type="button" class="fsx" data-a="closefs" aria-label="'+t('close')+'">'+svg(I.close,22)+'</button></div>'+
-   '<div class="fsbody">'+
-   '<div class="field"><label class="legend" for="fszone">'+t('zoneL')+'</label><select id="fszone" class="inp" data-fs="city"><option value="">'+t('allCities')+'</option>'+cityOptions(S.city,true)+'</select>'+
-    (S.city==='Nouakchott'?'<label for="fshood" class="srh">'+t('hood')+'</label><select id="fshood" class="inp" data-fs="hood" style="margin-top:8px"><option value="">'+t('allHoods')+'</option>'+hoodOptions(S.hood,true)+'</select>':'')+'</div>'+
-   '<div class="field"><div class="legend">'+t('priceL')+'</div><div class="two"><div class="field"><label for="gfpmin" style="font-size:13px;font-weight:600">'+t('priceMin')+'</label><input id="gfpmin" class="inp" data-gf="pmin" inputmode="numeric" value="'+esc(g.pmin)+'" placeholder="0"></div>'+
-    '<div class="field"><label for="gfpmax" style="font-size:13px;font-weight:600">'+t('priceMax')+'</label><input id="gfpmax" class="inp" data-gf="pmax" inputmode="numeric" value="'+esc(g.pmax)+'" placeholder="—"></div></div></div>'+
-   '<div class="field"><div class="legend">'+t('dateL')+'</div>'+chips('date',[['',t('dt_all')],['today',t('dt_today')],['7d',t('dt_7d')],['30d',t('dt_30d')]],g.date)+'</div>'+
-   '<div class="field"><div class="legend">'+t('sellerL')+'</div>'+chips('seller',[['',t('se_all')],['part',t('se_part')],['pro',t('se_pro')]],g.seller)+'</div>'+
-   '<div class="field"><div class="legend">'+t('sortBy')+'</div>'+chips('sort',[['new',t('sortNew')],['low',t('sortLow')],['high',t('sortHigh')]],S.sort)+'</div>'+
-   '</div><div class="fsfoot"><button type="button" class="fsclr" data-a="gfclear">'+t('fsClear')+'</button><button type="button" class="btn primary" data-a="closefs" id="fscount">'+t('fsOk')+' ('+filtered().length+')</button></div>'+
-   '</div></div>';}
+   '<div class="fsbody"><div class="fgrid">'+
+   drop('cat')+(L.sub?drop('sub'):'')+
+   '<div class="flbl ffull">'+t('priceL')+'</div>'+
+   '<div class="fcell"><input id="gfpmin" class="inp fbox" data-gf="pmin" inputmode="numeric" value="'+esc(g.pmin)+'" placeholder="'+t('priceMin')+'" aria-label="'+t('priceMin')+'"></div>'+
+   '<div class="fcell"><input id="gfpmax" class="inp fbox" data-gf="pmax" inputmode="numeric" value="'+esc(g.pmax)+'" placeholder="'+t('priceMax')+'" aria-label="'+t('priceMax')+'"></div>'+
+   sel('fszone',t('fsPlace'),'<select id="fszone" data-fs="city"><option value="">'+t('allCities')+'</option>'+cityOptions(S.city,true)+'</select>')+
+   (S.city==='Nouakchott'?sel('fshood',t('hood'),'<select id="fshood" data-fs="hood"><option value="">'+t('allHoods')+'</option>'+hoodOptions(S.hood,true)+'</select>'):'')+
+   drop('date')+drop('seller')+drop('sort')+
+   '</div></div><div class="fsfoot"><button type="button" class="fsclr" data-a="gfclear">'+t('fsClear')+'</button><button type="button" class="btn primary" data-a="closefs" id="fscount">'+t('fsOk')+' ('+filtered().length+')</button></div>'+
+   pick+'</div></div>';}
 
 
 function stypeOf(a){if(a.stype)return a.stype==='vendeur'?'part':a.stype;if(a.shop)return 'pro';var e=a.estate&&normE(a.estate);if(e&&e.pub==='agent')return 'pro';return 'part';}
@@ -4245,8 +4271,10 @@ app.addEventListener('click',function(e){
      pushRecent(S.q||'');S.sfocus=false;render();break;
    case 'clearrecent':S.recentQ=[];save('recentq',[]);updateSugg();break;
    case 'openfs':S.fsheet=true;S.sfocus=false;render(true);break;
-   case 'closefs':S.fsheet=false;S.showCats=false;render(true);break;
-   case 'gfset':var gk=el.getAttribute('data-k'),gv2=el.getAttribute('data-v');if(gk==='sort')S.sort=gv2;else if(gk==='cat')S.cat=gv2;else S.gf[gk]=gv2;render(true);break;
+   case 'closefs':S.fsheet=false;S.fpick=null;S.showCats=false;render(true);break;
+   case 'fpickopen':S.fpick=el.getAttribute('data-k');render(true);break;
+   case 'fpickclose':S.fpick=null;render(true);break;
+   case 'gfset':var gk=el.getAttribute('data-k'),gv2=el.getAttribute('data-v');S.fpick=null;if(gk==='sort')S.sort=gv2;else if(gk==='cat')S.cat=gv2;else S.gf[gk]=gv2;render(true);break;
    case 'gfclear':S.gf={date:'',seller:'',photo:false,nego:false,voice:false,pmin:'',pmax:''};S.sort='new';S.city='';S.hood='';render(true);break;
    case 'rmf':var rk2=el.getAttribute('data-k');S.showCats=false;
      if(rk2==='q')S.q='';else if(rk2==='cat')S.cat='';else if(rk2==='city'){S.city='';S.hood='';}else if(rk2==='hood')S.hood='';
