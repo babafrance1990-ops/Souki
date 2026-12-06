@@ -31,6 +31,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, ad_id TEXT NOT NULL, reporter_id TEXT, reason TEXT, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS prospects (id TEXT PRIMARY KEY, phone TEXT NOT NULL, name TEXT NOT NULL, src TEXT DEFAULT '', note TEXT DEFAULT '', item TEXT, txt TEXT DEFAULT '', thumb TEXT DEFAULT '', status TEXT DEFAULT 'new', tries INTEGER DEFAULT 0, contacted INTEGER DEFAULT 0, user_id TEXT, ad_id TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS prospects_phone ON prospects(phone)`,
+  // Agent marketing (admin) : brouillons de publications, jamais publiés automatiquement
+  `CREATE TABLE IF NOT EXISTS mkt (id TEXT PRIMARY KEY, t INTEGER NOT NULL, week TEXT, channel TEXT NOT NULL, lang TEXT NOT NULL, body TEXT NOT NULL, hint TEXT DEFAULT '', status TEXT DEFAULT 'draft', ad_ids TEXT DEFAULT '[]')`,
   // Blocage entre utilisateurs (exigé par Apple) : user_id ne reçoit plus de messages de target_id, et inversement
   `CREATE TABLE IF NOT EXISTS blocks (user_id TEXT NOT NULL, target_id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (user_id, target_id))`,
 ];
@@ -1221,6 +1223,88 @@ export async function onRequest(ctx) {
           else await db.prepare('UPDATE ads SET posted_by = ? WHERE id = ?').bind(me.id, out.id).run();
         }
         return json({ ad: out, pass, existed: !pass, phone, name: owner.name, verified: !!owner.verified });
+      }
+      // ---------- Agent marketing : brouillons de publications (administrateur seulement) ----------
+      // Les chiffres viennent de la base ; l'IA rédige, un humain valide et publie. Rien n'est publié automatiquement.
+      if (parts[1] === 'marketing') {
+        if (!boss) return fail('forbidden', 403);
+        const MK_CHANNELS = ['facebook', 'tiktok', 'whatsapp', 'groupe', 'video'];
+        const MK_STATUS = ['draft', 'approved', 'published', 'rejected'];
+        const mkOut = (r) => ({ id: r.id, t: r.t, week: r.week, channel: r.channel, lang: r.lang, body: r.body, hint: r.hint || '', status: r.status, adIds: JSON.parse(r.ad_ids || '[]') });
+        const adSummary = (r) => { let a = {}; try { a = JSON.parse(r.data); } catch (e) { /* ignore */ }
+          return { id: r.id, title: String(a.title || '').slice(0, 80), cat: a.cat || '', price: a.price || 0, city: a.city || '', hood: a.hood || '', views: r.views || 0, contacts: r.contacts || 0, t: r.created }; };
+        if (!parts[2] && method === 'GET') {
+          const day7 = Date.now() - 7 * 86400000;
+          const c = await db.prepare(`SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM ads WHERE status = 'online') AS online,
+            (SELECT COUNT(*) FROM ads WHERE status = 'online' AND created > ?) AS ads7, (SELECT COUNT(*) FROM messages WHERE t > ?) AS msgs7,
+            (SELECT COALESCE(SUM(views), 0) FROM ads WHERE status = 'online') AS views, (SELECT COALESCE(SUM(contacts), 0) FROM ads WHERE status = 'online') AS contacts`).bind(day7, day7).first();
+          const { results: drafts } = await db.prepare('SELECT * FROM mkt ORDER BY t DESC LIMIT 80').all();
+          const { results: ads } = await db.prepare("SELECT id, data, created, views, contacts FROM ads WHERE status = 'online' ORDER BY created DESC LIMIT 30").all();
+          return json({ stats: c, drafts: drafts.map(mkOut), ads: ads.map(adSummary) });
+        }
+        if (parts[2] === 'generate' && method === 'POST') {
+          if (!env.AI) return fail('ai_off', 503);
+          const b = await readBody(req);
+          const note = String(b.note || '').trim().slice(0, 500);
+          const ids = Array.isArray(b.ads) ? b.ads.slice(0, 8).map(String) : [];
+          // Seulement les champs utiles à la rédaction : jamais le numéro de téléphone du vendeur
+          const picks = [];
+          for (const id of ids) {
+            const r = await db.prepare("SELECT id, data FROM ads WHERE id = ? AND status = 'online'").bind(id).first();
+            if (!r) continue;
+            let a = {}; try { a = JSON.parse(r.data); } catch (e) { /* ignore */ }
+            picks.push({ id: r.id, title: String(a.title || '').slice(0, 80), cat: a.cat || '', price: a.price || 0, city: a.city || '', hood: a.hood || '' });
+          }
+          const s = await db.prepare(`SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM ads WHERE status = 'online') AS online, (SELECT COUNT(*) FROM ads WHERE status = 'online' AND created > ?) AS ads7`).bind(Date.now() - 7 * 86400000).first();
+          const facts = `Faits réels (ne rien inventer d'autre) : ${s.online} annonces en ligne, ${s.ads7} nouvelles cette semaine, ${s.users} comptes. ` +
+            `Application gratuite, iPhone disponible sur l'App Store (https://apps.apple.com/app/id6841390327). Site : https://bi3li.net. Android : PAS encore disponible, ne pas le promettre. Contact : bi3li.app@gmail.com.`;
+          const ask = `Tu es l'agent marketing de Bi3li (بيعلي), application gratuite de petites annonces pour la Mauritanie (Nouakchott, Nouadhibou, toutes les villes).\n` +
+            `${facts}\n` +
+            `Annonces à mettre en avant cette semaine : ${picks.length ? JSON.stringify(picks) : 'aucune choisie : fais des publications générales'}.\n` +
+            `Consignes de l'équipe : ${note || 'aucune'}.\n` +
+            `Écris : 3 publications Facebook, 3 textes TikTok (légende + 5 hashtags max), 2 statuts WhatsApp, 1 message pour groupe WhatsApp.\n` +
+            `Chaque publication en FRANÇAIS (lang "fr") ET en ARABE simple/hassaniya (lang "ar"), version adaptée et non traduction mot à mot. Ton simple, chaleureux, direct.\n` +
+            `Messages clés : gratuit ; une annonce en une minute ; numéros vérifiés, signalement et blocage. Ne promets ni revente, ni gains, ni délais. Pas de numéro de téléphone, pas de nom de vendeur, pas de code.\n` +
+            `Réponds UNIQUEMENT en JSON valide : {"posts":[{"channel":"facebook|tiktok|whatsapp|groupe","lang":"fr|ar","body":"texte prêt à publier","hint":"jour ou ville conseillés, et ce qu'il faut vérifier"}]}`;
+          const models = ['@cf/google/gemma-3-12b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
+          let posts = [];
+          for (const mdl of models) {
+            try {
+              const j = aiJson(aiPick(await env.AI.run(mdl, { messages: [{ role: 'user', content: ask }], max_tokens: 2500, temperature: 0.6 })));
+              if (j && Array.isArray(j.posts) && j.posts.length) { posts = j.posts; break; }
+            } catch (e) { /* modèle suivant */ }
+          }
+          if (!posts.length) return fail('ai_failed', 502);
+          const week = new Date().toISOString().slice(0, 10), adIds = JSON.stringify(picks.map((p) => p.id));
+          const rows = [];
+          for (const p of posts.slice(0, 16)) {
+            const channel = MK_CHANNELS.includes(p.channel) ? p.channel : 'facebook';
+            const lang = p.lang === 'ar' ? 'ar' : 'fr';
+            const body = String(p.body || '').trim().slice(0, 2000);
+            if (!body) continue;
+            const row = { id: uid('m'), t: Date.now(), week, channel, lang, body, hint: String(p.hint || '').slice(0, 300), status: 'draft', ad_ids: adIds };
+            await db.prepare('INSERT INTO mkt (id, t, week, channel, lang, body, hint, status, ad_ids) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+              .bind(row.id, row.t, row.week, row.channel, row.lang, row.body, row.hint, row.status, row.ad_ids).run();
+            rows.push(mkOut(row));
+          }
+          return json({ drafts: rows });
+        }
+        if (parts[2] && method === 'PUT') {
+          const r = await db.prepare('SELECT * FROM mkt WHERE id = ?').bind(parts[2]).first();
+          if (!r) return fail('not_found', 404);
+          const b = await readBody(req);
+          const body = b.body !== undefined ? String(b.body).trim().slice(0, 2000) : r.body;
+          const status = b.status !== undefined ? String(b.status) : r.status;
+          if (!body) return fail('invalid');
+          if (!MK_STATUS.includes(status)) return fail('invalid');
+          await db.prepare('UPDATE mkt SET body = ?, status = ? WHERE id = ?').bind(body, status, r.id).run();
+          return json({ draft: mkOut({ ...r, body, status }) });
+        }
+        if (parts[2] && method === 'DELETE') {
+          await db.prepare('DELETE FROM mkt WHERE id = ?').bind(parts[2]).run();
+          return json({ ok: true });
+        }
+        return fail('not_found', 404);
       }
       // ---------- Agent recruteur : vendeurs trouvés sur les réseaux sociaux ----------
       if (parts[1] === 'prospects') {

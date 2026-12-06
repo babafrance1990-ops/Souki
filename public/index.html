@@ -4805,10 +4805,17 @@ V.admin=function(){
      (del?(P.sure?'<button class="btn wide danger" data-a="prggo" style="height:52px">'+t('prgSure').replace('{n}',del)+'</button>':'<button class="btn wide" data-a="prgask" style="height:52px;color:#B3261E;border-color:#B3261E">'+t('prgDel').replace('{n}',del)+'</button>'):'<p class="meta">'+t('prgNone')+'</p>');}
   var shopsBox='<h2>'+t('admShops')+' ('+shs.length+')</h2>'+(shs.length?shs.map(function(x){return '<div class="box" style="gap:10px"><div style="flex:1;min-width:0"><b translate="no">'+esc(x.shop.name)+'</b>'+shopBadge(x.shop,13)+'<div class="meta" dir="ltr" style="text-align:start">'+esc(x.name)+' · '+esc(x.phone)+' · '+x.ads+' ann.</div></div>'+
     '<button class="btn small" data-a="shop" data-v="'+esc(x.id)+'">'+svg(I.eye||I.list,16)+'</button><button class="btn small'+(x.shop.verified?'':' primary')+'" data-a="admverify" data-id="'+esc(x.id)+'" data-v="'+(x.shop.verified?'0':'1')+'">'+t(x.shop.verified?'admUnverify':'admVerify')+'</button></div>';}).join(''):'<p class="meta">'+t('admNoShop')+'</p>');
-  return topbar(t('admin'),'account')+'<div class="scroll"><div class="sec" style="gap:14px">'+stats+'<button class="btn primary wide" data-a="go" data-s="recruit" style="height:54px;font-size:16px">'+svg(I.users||I.user,20)+rt('rcOpen')+'</button>'+apBox()+'<div class="box" style="flex-direction:column;align-items:stretch;gap:8px">'+prgBox+'</div>'+shopsBox+shopBox+'<h2>'+t('admReports')+'</h2>'+reps+
+  return topbar(t('admin'),'account')+'<div class="scroll"><div class="sec" style="gap:14px">'+stats+'<button class="btn primary wide" data-a="go" data-s="recruit" style="height:54px;font-size:16px">'+svg(I.users||I.user,20)+rt('rcOpen')+'</button><button class="btn primary wide" data-a="mkopen" style="height:54px;font-size:16px">'+svg(I.users||I.user,20)+'Marketing (agent IA)</button>'+apBox()+'<div class="box" style="flex-direction:column;align-items:stretch;gap:8px">'+prgBox+'</div>'+shopsBox+shopBox+'<h2>'+t('admReports')+'</h2>'+reps+
    '<h2>'+t('admUsers')+'</h2><div class="field"><label for="admq">'+t('admSearch')+'</label><input id="admq" class="inp" data-adm="admQ" inputmode="numeric" value="'+esc(S.admQ)+'" placeholder="XX XX XX XX"></div>'+users+'</div></div>';};
 function adminClick(a,el,id){
   switch(a){
+    case 'mkopen':S.mk=null;go('marketing');return true;
+    case 'mkpick':S.mk.picked=S.mk.picked||{};S.mk.picked[id]=!S.mk.picked[id];render(true);return true;
+    case 'mkgen':mkGen();return true;
+    case 'mkst':mkSet(id,{status:el.getAttribute('data-v')});return true;
+    case 'mksave':mkSet(id,{body:mkBodyOf(el)});return true;
+    case 'mkcopy':var ct=mkBodyOf(el);if(navigator.clipboard){navigator.clipboard.writeText(ct).then(function(){toast('Texte copié');}).catch(function(){toast(t('netErr'));});}return true;
+    case 'mkdel':api('DELETE','admin/marketing/'+id).then(function(){S.mk.drafts=S.mk.drafts.filter(function(x){return x.id!==id;});render(true);}).catch(function(){toast(t('netErr'));});return true;
     case 'apfind':apFind();return true;
     case 'apnew':S.ap={phone:'',name:'',ver:false};render(true);var ai=app.querySelector('#apph');if(ai)ai.focus();return true;
     case 'apverchk':S.ap.ver=!S.ap.ver;render(true);return true;
@@ -5193,6 +5200,39 @@ function npSave(){var P=S.np;if(!P||S.busy)return;
   S.busy=true;P.err='';render(true);
   api('POST','me/pin',{pin:P.a}).then(function(){S.busy=false;S.np=null;toast(t('npOk'));go('home');})
    .catch(function(e){S.busy=false;P.err=t(e&&e.code==='pin_weak'?'e_pin_weak':e&&e.code==='pin_format'?'e_pin_format':'netErr');render(true);});}
+/* ---------- Agent marketing (administrateur) : brouillons de publications, validés et publiés par l'équipe ---------- */
+var MK_CH={facebook:'Facebook',tiktok:'TikTok',whatsapp:'Statut WhatsApp',groupe:'Groupe WhatsApp',video:'Vidéo'};
+var MK_ST={draft:'brouillon',approved:'validé',published:'publié',rejected:'rejeté'};
+var MK_ERR={ai_off:'Agent IA indisponible sur ce serveur',ai_failed:'L’agent n’a pas pu rédiger (réessayez)'};
+function mkBodyOf(el){var c=el.closest('.mkc');return c?c.querySelector('textarea').value:'';}
+function mkLoad(){S.mk=S.mk||{};S.mk.loading=true;
+  return api('GET','admin/marketing').then(function(d){S.mk.loading=false;S.mk.stats=d.stats;S.mk.drafts=d.drafts||[];S.mk.ads=d.ads||[];S.mk.picked=S.mk.picked||{};if(S.screen==='marketing')render(true);})
+    .catch(function(){S.mk.loading=false;toast(t('netErr'));});}
+function mkGen(){var M=S.mk,ta=app.querySelector('#mknote'),note=ta?ta.value:'',ids=Object.keys(M.picked||{}).filter(function(k){return M.picked[k];});
+  M.busy=true;M.note=note;render(true);
+  return api('POST','admin/marketing/generate',{ads:ids,note:note}).then(function(d){M.busy=false;M.drafts=(d.drafts||[]).concat(M.drafts||[]);render(true);toast((d.drafts||[]).length+' brouillons prêts');})
+    .catch(function(e){M.busy=false;render(true);toast(MK_ERR[e.code]||t('netErr'));});}
+function mkSet(id,body){var M=S.mk;return api('PUT','admin/marketing/'+id,body).then(function(d){M.drafts=M.drafts.map(function(x){return x.id===id?d.draft:x;});render(true);toast('Enregistré');}).catch(function(){toast(t('netErr'));});}
+V.marketing=function(){
+  if(!S.user||!S.user.admin){S.screen='account';return V.account();}
+  if(!S.mk||(!S.mk.stats&&!S.mk.loading))mkLoad();
+  var M=S.mk||{};
+  if(!M.stats)return topbar('Marketing (agent IA)','admin')+'<div class="scroll"><div class="empty">…</div></div>';
+  var st=M.stats,h='<div class="sec" style="gap:14px">';
+  h+='<div class="box" style="flex-direction:column;align-items:stretch;gap:4px"><b>Chiffres réels (base de données)</b><span>'+st.online+' annonces en ligne · '+st.ads7+' nouvelles sur 7 jours · '+st.users+' comptes · '+st.views+' vues · '+st.contacts+' contacts · '+st.msgs7+' messages sur 7 jours</span></div>';
+  h+='<div class="box" style="flex-direction:column;align-items:stretch;gap:8px"><b>Annonces à mettre en avant</b><small style="opacity:.7">Touchez pour choisir (facultatif). Les numéros de vendeurs ne sont jamais transmis à l’agent.</small><div style="display:flex;flex-wrap:wrap;gap:6px">';
+  (M.ads||[]).forEach(function(a){var on=!!(M.picked&&M.picked[a.id]);
+    h+='<button class="btn small" data-a="mkpick" data-id="'+esc(a.id)+'" style="'+(on?'background:#2d6a4f;color:#fff;':'')+'">'+esc(a.title||'Sans titre')+(a.price?' · '+esc(String(a.price))+' MRU':'')+'</button>';});
+  h+='</div><textarea id="mknote" class="inp" rows="2" placeholder="Consignes de la semaine (facultatif)">'+esc(M.note||'')+'</textarea>';
+  h+='<button class="btn primary wide" data-a="mkgen"'+(M.busy?' disabled':'')+' style="height:50px">'+(M.busy?'Rédaction en cours…':'Générer les publications de la semaine')+'</button></div>';
+  if(!(M.drafts||[]).length)h+='<div class="empty">Aucun brouillon pour le moment.</div>';
+  (M.drafts||[]).forEach(function(d){
+    h+='<div class="box mkc" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(MK_CH[d.channel]||d.channel)+' · '+(d.lang==='ar'?'عربي':'Français')+'</b><span style="opacity:.6">'+esc(d.week||'')+' · '+esc(MK_ST[d.status]||d.status)+'</span></div>';
+    h+='<textarea class="inp" rows="5" style="width:100%">'+esc(d.body)+'</textarea>';
+    if(d.hint)h+='<small style="opacity:.7">'+esc(d.hint)+'</small>';
+    h+='<div style="display:flex;flex-wrap:wrap;gap:6px"><button class="btn small" data-a="mkcopy" data-id="'+esc(d.id)+'">Copier</button><button class="btn small" data-a="mksave" data-id="'+esc(d.id)+'">Enregistrer</button><button class="btn small" data-a="mkst" data-id="'+esc(d.id)+'" data-v="approved">Valider</button><button class="btn small" data-a="mkst" data-id="'+esc(d.id)+'" data-v="published">Publié</button><button class="btn small" data-a="mkst" data-id="'+esc(d.id)+'" data-v="rejected">Rejeter</button><button class="btn small" data-a="mkdel" data-id="'+esc(d.id)+'">Supprimer</button></div></div>';});
+  return topbar('Marketing (agent IA)','admin')+'<div class="scroll">'+h+'</div></div>';
+};
 V.about=function(){
   var li=function(arr){return '<ul class="abl">'+arr.map(function(k){return '<li>'+svg(I.check,18,2.5)+'<span>'+ab(k)+'</span></li>';}).join('')+'</ul>';};
   var steps=function(arr){return '<ol class="abs">'+arr.map(function(k,i){return '<li><b>'+(i+1)+'</b><span>'+ab(k)+'</span></li>';}).join('')+'</ol>';};
