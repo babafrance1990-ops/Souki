@@ -533,7 +533,7 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 .hrow::-webkit-scrollbar{display:none}
 .hrow>.card{flex:0 0 44%;max-width:210px;scroll-snap-align:start}
 .hmore{align-items:center;justify-content:center;gap:8px;font-weight:800;color:var(--brand);min-height:200px;padding:12px;text-align:center}
-.ftabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-bottom:1px solid var(--line)}
+.ftabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-bottom:1px solid var(--line)}
 .ftabs button{background:none;border:none;border-bottom:3px solid transparent;padding:12px 4px;font:inherit;font-size:15px;font-weight:700;color:var(--muted)}
 .ftabs button[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
 .ssort{align-self:flex-start;background:var(--tint);border-color:var(--brand);color:var(--brand)}
@@ -613,6 +613,7 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 .asx{background:none;border:0;font-size:22px;line-height:1;color:var(--muted,#7a7468);padding:2px 4px;flex:none}
 .asbtn{display:inline-flex;align-items:center;gap:8px;align-self:center;background:#000;color:#fff;padding:8px 16px;border-radius:12px;text-decoration:none}
 .asbtn span{display:flex;flex-direction:column;font-size:18px;font-weight:700;line-height:1.1}.asbtn small{font-size:11px;font-weight:500}
+.accbtn{display:flex;align-items:center;gap:14px;width:100%;padding:16px;background:none;border:0;color:inherit;font:inherit;text-align:start;cursor:pointer}
 </style>
 </head>
 <body>
@@ -3275,7 +3276,7 @@ function backBtn(to){return '<button class="icon" data-a="go" data-s="'+to+'" ar
 V.favs=function(){
   var ft=S.ftab||'searches';
   var head='<div class="topbar"><span style="width:32px"></span><h1 style="text-align:center;flex:1">'+t('myFavs')+'</h1>'+homeLogo()+'</div>'+
-    '<div class="ftabs" role="tablist">'+['ads','searches','sellers'].map(function(k){return '<button role="tab" data-a="ftab" data-v="'+k+'" aria-selected="'+(ft===k)+'">'+t({ads:'ftAds',searches:'ftSearch',sellers:'ftSellers'}[k])+'</button>';}).join('')+'</div>';
+    '<div class="ftabs" role="tablist">'+['ads','searches','seen','sellers'].map(function(k){return '<button role="tab" data-a="ftab" data-v="'+k+'" aria-selected="'+(ft===k)+'">'+(k==='seen'?(S.lang==='ar'?'شاهدتها':'Vus'):t({ads:'ftAds',searches:'ftSearch',sellers:'ftSellers'}[k]))+'</button>';}).join('')+'</div>';
   var body='';
   if(ft==='ads'){
     var f=S.favs.map(byId).filter(Boolean);
@@ -3293,6 +3294,9 @@ V.favs=function(){
         (o.n?'<span class="snew" aria-label="'+t('newResN').replace('{n}',o.n)+'">'+capN(o.n)+'</span>':'')+'</div>';}).join('');
     body=(L.length?'<button class="chip ssort" data-a="ssort">'+svg(I.sort,16)+t(S.ssort==='saved'?'sortSaved':'sortNewRes')+'</button>'+cards:svEmpty())+
       '<div style="height:70px"></div>';S._screate=true;
+  }else if(ft==='seen'){
+    var sn=S.seen.map(byId).filter(Boolean);
+    body=sn.length?'<button class="linkbtn" data-a="clearseen" style="align-self:flex-end;color:var(--brand)">'+t('clearSeen')+'</button><div class="grid">'+sn.map(card).join('')+'</div>':'<div class="empty">'+svg(I.clock,40)+'<div>'+(S.lang==='ar'?'لم تشاهد أي إعلان بعد.':'Aucune annonce consultée pour l’instant.')+'</div></div>';
   }else{
     if(S.following==null&&S.user){S.following=[];api('GET','me/following').then(function(d){S.following=d.users||[];if(S.screen==='favs')render(true);}).catch(function(){});}
     var F=S.following||[];
@@ -3403,25 +3407,26 @@ V.account=function(){
   var chev=svg(S.lang==='ar'?I.back:I.chev,18);
   function row(a,ic,l,cnt,extra){return '<button data-a="'+a+'"'+(extra||'')+'><span class="row" style="gap:10px;min-width:0">'+svg(ic,20)+'<span>'+l+'</span></span><span class="row" style="gap:6px">'+(cnt!=null?'<span class="cnt">'+cnt+'</span>':'')+chev+'</span></button>';}
   var settings='<h2>'+t('settingsT')+'</h2><div class="list">'+row('lang',I.globe,t('lang')+' : '+(S.lang==='fr'?'Français':'العربية'))+row('eco',I.wifi,t('eco')+' : '+t(S.eco?'ecoOn':'ecoOff'))+
-   (S.user&&S.user.admin?row('go',I.shield,t('admin'),null,' data-s="admin"'):'')+(S.user&&S.user.recruiter&&!S.user.admin?row('go',I.users||I.user,rt('rcT'),null,' data-s="recruit"'):'')+(S.user?row('pro',I.shop2,t('pro')):'')+row('abopen',I.shield,ab('menu'),null,' data-b="account"')+(S.support?'<a class="walink" target="_blank" rel="noopener" href="'+esc(waSupport())+'"><span class="row" style="gap:10px;min-width:0">'+svg(WA_IC,20)+'<span>'+ab('menuCt')+'</span></span>'+chev+'</a>':'')+(S.user?row('go',IC_BAN,t('blkT'),null,' data-s="blocks"')+row('go',IC_TRASH,t('daT'),null,' data-s="delacc" style="color:var(--danger,#9A3412)"')+row('logout',I.logout,t('logout')):'')+'</div>';
+   (S.user&&S.user.admin?row('go',I.shield,t('admin'),null,' data-s="admin"'):'')+(S.user&&S.user.recruiter&&!S.user.admin?row('go',I.users||I.user,rt('rcT'),null,' data-s="recruit"'):'')+(S.user?row('pro',I.shop2,t('pro')):'')+row('abopen',I.shield,ab('menu'),null,' data-b="account"')+(S.user?row('go',IC_BAN,t('blkT'),null,' data-s="blocks"')+row('go',IC_TRASH,t('daT'),null,' data-s="delacc" style="color:var(--danger,#9A3412)"')+row('logout',I.logout,t('logout')):'')+'</div>';
   if(!S.user){
     var ben=['acctB1','acctB2','acctB3','acctB4'].map(function(k){return '<div class="row" style="gap:10px"><span style="color:var(--brand)">'+svg(I.check,20,2.5)+'</span><span>'+t(k)+'</span></div>';}).join('');
     return topbar(t('account'),'home')+'<div class="scroll"><div class="sec" style="gap:14px"><div class="box" style="flex-direction:column;align-items:stretch;gap:12px"><div style="font-size:17px;font-weight:800;line-height:1.35">'+t('acctIntro')+'</div>'+ben+
      '<button class="btn primary wide" data-a="go" data-s="login">'+t('login')+'</button></div>'+settings+'</div></div>'+tabs('account');}
   var u=S.user,nOn=S.mine.filter(function(a){return a.status!=='sold';}).length;
   function st(s,n,l){return '<button class="stat" data-a="go" data-s="'+s+'"><b>'+n+'</b>'+l+'</button>';}
-  return '<div class="scroll"><header class="hdr" style="flex-direction:row;align-items:center;gap:14px"><button class="avatar" data-a="openuser" data-id="'+esc(u.id)+'" aria-label="'+t('myPublic')+'" style="width:60px;height:60px;border-radius:30px;background:var(--gold);color:var(--gold-fg);font-size:24px;border:none;padding:0">'+avHTML(u.name,u.avatar)+'</button>'+
+  // Toute la carte du haut (photo, nom, numéro, badges) est un seul bouton → modifier mon profil
+  return '<div class="scroll"><header class="hdr" style="padding:0"><button class="accbtn" data-a="go" data-s="profile" aria-label="'+t('editProfile')+'"><span class="avatar" style="width:60px;height:60px;border-radius:30px;background:var(--gold);color:var(--gold-fg);font-size:24px;flex:none">'+avHTML(u.name,u.avatar)+'</span>'+
    '<div style="flex:1;min-width:0"><div style="font-size:19px;font-weight:700">'+esc(u.name)+'</div><div style="opacity:.9;font-size:14px" dir="ltr">+222 '+esc(u.phone)+'</div>'+
    (u.since?'<div style="opacity:.9;font-size:13px">'+t('since').replace('{d}',monthYear(u.since))+'</div>':'')+
    (u.shop?'<div style="font-size:13px;font-weight:800;color:var(--gold);display:flex;align-items:center;gap:4px">'+svg(u.shop.verified?I.check:I.shop2,14,2.5)+shopLbl(u.shop)+'</div>':'')+
    (u.verified?'<div style="font-size:13px;font-weight:800;display:flex;align-items:center;gap:4px">'+svg(I.check,14,2.5)+t('verifiedB')+'</div>':'')+
    (u.admin?'<div style="font-size:13px;font-weight:800;color:var(--gold);display:flex;align-items:center;gap:4px">'+svg(I.shield,14,2.5)+t('adminBadge')+'</div>':'')+'</div>'+
-   '<button class="icon" data-a="go" data-s="profile" aria-label="'+t('editProfile')+'" style="color:inherit;background:rgba(255,255,255,.15)">'+svg(I.edit,20)+'</button></header>'+
+   svg(S.lang==='ar'?I.back:I.chev,22)+'</button></header>'+
    '<div class="sec" style="gap:14px">'+(u.admin?'<button class="admbtn" data-a="go" data-s="admin">'+svg(I.shield,22)+'<span>'+t('admin')+'</span>'+svg(S.lang==='ar'?I.back:I.chev,18)+'</button>':'')+credsBox()+verifyBox()+'<div class="stats">'+st('myads',nOn,t('stAds'))+st('favs',S.favs.length,t('stFavs'))+st('msgs',S.convs.length,t('stConvs'))+'</div>'+
    (u.recruiter&&!u.admin?'<button class="admbtn" data-a="go" data-s="recruit">'+svg(I.users||I.user,22)+'<span>'+rt('rcT')+'</span>'+svg(S.lang==='ar'?I.back:I.chev,18)+'</button>':'')+
    (!u.admin&&S.admins===0?'<p class="meta" style="margin:0">'+t('noAdminCfg')+'</p>':'')+
-   '<h2>'+t('activity')+'</h2><div class="list">'+row('go',I.list,t('myAds'),S.mine.length,' data-s="myads"')+row('go',I.list,t('bulkT'),'',' data-s="bulk"')+row('go',I.fav,t('myFavs'),S.favs.length,' data-s="favs" data-ft="ads"')+
-   row('go',I.msg,t('myConvs'),S.convs.length,' data-s="msgs"')+row('go',I.search,t('mySearches'),S.searches.length,' data-s="searches"')+row('go',I.clock,t('seenT'),S.seen.length,' data-s="seen"')+'</div>'+
+   // « Mon activité » simplifié : favoris, recherches et « vus récemment » sont dans l'onglet Favoris, les messages dans leur onglet
+   '<h2>'+t('myAds')+'</h2><div class="list">'+row('go',I.list,t('myAds'),S.mine.length,' data-s="myads"')+row('go',I.list,t('bulkT'),'',' data-s="bulk"')+row('openuser',I.user,t('myPublic'),null,' data-id="'+esc(u.id)+'"')+'</div>'+
    (!u.admin&&!u.recruiter?'<div class="box" style="gap:10px;align-items:flex-start">'+svg(I.users||I.user,22)+'<div style="flex:1;min-width:0"><b>'+rt('tpOpt')+'</b><div class="meta">'+rt('tpOptHelp')+'</div></div><button type="button" class="switch'+(u.teamok!==false?' on':'')+'" role="switch" aria-checked="'+(u.teamok!==false)+'" aria-label="'+rt('tpOpt')+'" data-a="teamok"><span></span></button></div>':'')+
    settings+'<p class="demo" style="padding:0">'+t('localNote')+'</p></div></div>'+tabs('account');};
 
