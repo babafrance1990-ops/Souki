@@ -53,7 +53,8 @@ async function withAdPreview(request, env, url, id) {
     const img = a.photos && a.photos[0] ? url.origin + a.photos[0] : url.origin + '/icon-512.png';
     const mi = a.photos && a.photos[0] ? await mediaInfo(env, a.photos[0]) : null;
     const place = [a.hood, a.city].filter(Boolean).join(', ');
-    const desc = (place ? place + ' · ' : '') + String(a.desc || '').slice(0, 140);
+    // Nom de Bi3li en tête de l'aperçu (Facebook, WhatsApp) : chaque partage fait connaître le site
+    const desc = 'بيعلي – موقع الإعلانات في موريتانيا · ' + (place ? place + ' · ' : '') + String(a.desc || '').slice(0, 120);
     const tags = '<meta property="og:type" content="website"><meta property="og:site_name" content="Bi3li">' +
       '<meta property="og:title" content="' + esc((a.trip && /[\u0600-\u06FF]/.test(a.title || '') ? String(a.title).replace(/→/g, '←') : a.title) + ' – ' + priceLtr) + '">' +
       '<meta property="og:description" content="' + esc(desc) + '">' +

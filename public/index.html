@@ -785,7 +785,7 @@ var TX={
   voiceLbl:'Annonce vocale',voiceRec:'Enregistrer un message vocal',voiceHelp:'Décrivez votre article en 30 secondes, en hassaniya, en arabe ou en français.',voiceDel:'Supprimer le vocal',voiceTooBig:'Message trop long : 1 minute maximum.',voiceBad:'Choisissez un fichier audio.',voiceListen:'Écouter le vendeur',voiceTag:'Vocal',
   eco:'Économie de données',ecoOn:'activée',ecoOff:'désactivée',ecoShow:'Voir la photo',ecoToastOn:'Économie de données activée : les photos se chargent seulement quand vous les ouvrez.',ecoToastOff:'Économie de données désactivée',
   draftBack:'Brouillon retrouvé : votre annonce est restée là où vous l’aviez laissée.',draftClear:'Recommencer',
-  shareWa:'Partager sur WhatsApp',shareTxt:'{t} – {p}\n{l}\nAnnonce vue sur Bi3li',
+  shareWa:'Partager sur WhatsApp',shareTxt:'{t} – {p}\n{l}',brandLine:'📲 Trouvé sur Bi3li – bi3li.net',
   shopVerified:'Boutique vérifiée',seeShop:'Voir la boutique',shopAds:'annonces en ligne',proTitle:'Compte commerçant',proIntro:'Pour les boutiques et les commerçants des marchés.',
   proB1:'Le badge « Boutique vérifiée » sur toutes vos annonces',proB2:'Votre vitrine avec toutes vos annonces au même endroit',proB3:'Vos annonces remontées en tête de liste chaque semaine',proPrice:'[PRIX] MRU par mois',
   shopName:'Nom de la boutique',shopMarket:'Marché ou lieu',shopMarketPh:'Ex. : marché Capitale',payWith:'Payer avec',payBtn:'Payer et activer (démo)',proOk:'Compte commerçant activé (démo : aucun paiement réel).',
@@ -916,7 +916,7 @@ var TX={
   voiceLbl:'إعلان صوتي',voiceRec:'سجّل رسالة صوتية',voiceHelp:'صف سلعتك في 30 ثانية بالحسانية أو العربية أو الفرنسية.',voiceDel:'حذف الرسالة الصوتية',voiceTooBig:'الرسالة طويلة جداً: دقيقة واحدة كحد أقصى.',voiceBad:'اختر ملفاً صوتياً.',voiceListen:'استمع إلى البائع',voiceTag:'صوتي',
   eco:'توفير الإنترنت',ecoOn:'مفعّل',ecoOff:'غير مفعّل',ecoShow:'عرض الصورة',ecoToastOn:'تم تفعيل توفير الإنترنت: لا تُحمّل الصور إلا عند فتحها.',ecoToastOff:'تم إيقاف توفير الإنترنت',
   draftBack:'تم استرجاع المسودة: إعلانك محفوظ كما تركته.',draftClear:'البدء من جديد',
-  shareWa:'مشاركة على واتساب',shareTxt:'{t} – {p}\n{l}\nإعلان على «بيعلي»',
+  shareWa:'مشاركة على واتساب',shareTxt:'{t} – {p}\n{l}',brandLine:'📲 وجدته على بيعلي – bi3li.net',
   shopVerified:'متجر موثّق',seeShop:'عرض المتجر',shopAds:'إعلانات منشورة',proTitle:'حساب تاجر',proIntro:'للمتاجر وتجار الأسواق.',
   proB1:'شارة «متجر موثّق» على كل إعلاناتك',proB2:'واجهة خاصة بمتجرك تجمع كل إعلاناتك',proB3:'رفع إعلاناتك إلى أعلى القائمة كل أسبوع',proPrice:'[السعر] أوقية شهرياً',
   shopName:'اسم المتجر',shopMarket:'السوق أو المكان',shopMarketPh:'مثال: سوق العاصمة',payWith:'الدفع عبر',payBtn:'ادفع وفعّل (تجربة)',proOk:'تم تفعيل حساب التاجر (تجربة: لا يوجد دفع حقيقي).',
@@ -2918,7 +2918,7 @@ V.detail=function(){
   var wl=wilayaOfCity(a.city),loc=(a.hood?hoodName(a.hood)+t('comma'):'')+city(a.city)+(wl&&wl!=='nkc'?' ('+wname(wl)+')':'');
   var pubBox='';
   var shareTxt=t('shareTxt').replace('{t}',a.title).replace('{p}',priceStr(a)+(a.nego?' ('+t('negoB')+')':'')).replace('{l}',loc+(a.near?' – '+t('nearShow')+' '+a.near:''));
-  shareTxt+='\n'+adUrl(a);var wa='https://wa.me/?text='+encodeURIComponent(shareTxt);
+  shareTxt+='\n'+adUrl(a)+'\n\n'+t('brandLine');var wa='https://wa.me/?text='+encodeURIComponent(shareTxt);
   if(S.justPub===a.id)pubBox='<div class="pubok"><div class="pubic">'+svg(I.check,26,3)+'</div><b style="font-size:19px">'+t('pubOkT')+'</b>'+
    (!(a.hood||'').trim()&&!(a.near||'').trim()?'<div class="pubnudge"><b>'+t('nudgeH')+'</b><p style="margin:0">'+t('nudgeP')+'</p><button class="btn wide" data-a="adddet" data-id="'+a.id+'">'+svg(I.plus||'<path d="M12 5v14M5 12h14"/>',18)+t('nudgeB')+'</button></div>':'')+
    '<p style="margin:0">'+t('pubOkS')+'</p><div class="pubsh"><a class="btn wa" target="_blank" rel="noopener" href="'+wa+'" data-a="pubshared">'+WA_SVG.replace(/#25D366/g,'#fff')+t('src_wa')+'</a>'+
@@ -4208,7 +4208,7 @@ app.addEventListener('click',function(e){
    case 'showmore':S.shown=(S.shown||20)+20;render(true);break;
    case 'pubshared':S.justPub=null;break;
    case 'pubmore':var pa=byId(id);if(pa){var pu=location.origin+'/?annonce='+pa.id,pt=pa.title+' – '+priceStr(pa);
-     if(navigator.share){navigator.share({title:pa.title,text:pt,url:pu}).catch(function(){});}else{try{navigator.clipboard.writeText(pu);toast(t('shCopied'));}catch(e){}}}break;
+     if(navigator.share){navigator.share({title:pa.title,text:pt+'\n\n'+t('brandLine'),url:pu}).catch(function(){});}else{try{navigator.clipboard.writeText(pu);toast(t('shCopied'));}catch(e){}}}break;
    case 'refine':S.refOpen=!S.refOpen;render(true);break;
    case 'refshow':S.refOpen=false;render(true);var lst=app.querySelector('#list'),scr=app.querySelector('.scroll');if(lst&&scr)scr.scrollTop=Math.max(0,lst.offsetTop-70);break;
    case 'vidcancel':if(S.vidJob)S.vidJob.cancel=true;S.vidJob=null;S.vidBusy=null;render(true);break;
@@ -4355,7 +4355,7 @@ app.addEventListener('click',function(e){
    case 'mgmtdel':S.mgmtDel=id;render(true);break;
    case 'mgmtnodel':S.mgmtDel=null;render(true);break;
    case 'mgmtshare':S.mgmt=null;var sa=byId(id);if(sa){var su=location.origin+'/?annonce='+sa.id,st=sa.title+' – '+priceStr(sa);
-     if(navigator.share){navigator.share({title:sa.title,text:st,url:su}).catch(function(){});}else{window.open('https://wa.me/?text='+encodeURIComponent(st+'\n'+su),'_blank');}}render(true);break;
+     if(navigator.share){navigator.share({title:sa.title,text:st+'\n\n'+t('brandLine'),url:su}).catch(function(){});}else{window.open('https://wa.me/?text='+encodeURIComponent(st+'\n'+su+'\n\n'+t('brandLine')),'_blank');}}render(true);break;
    case 'nodel':S.confirm=null;render(true);break;
    case 'del':api('DELETE','ads/'+id).then(function(){S.remote=S.remote.filter(function(x){return x.id!==id;});refreshMine();if(isFav(id)){S.favs=S.favs.filter(function(f){return f!==id;});saveFavs();}S.confirm=null;var wasDet=S.mgmt===id;S.mgmt=null;S.mgmtDel=null;toast(t('delDone'));if(wasDet||S.screen==='detail')go('myads');else render(true);}).catch(function(){toast(t('netErr'));});break;
   }
