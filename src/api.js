@@ -36,7 +36,7 @@ const SCHEMA = [
   // Blocage entre utilisateurs (exigé par Apple) : user_id ne reçoit plus de messages de target_id, et inversement
   `CREATE TABLE IF NOT EXISTS blocks (user_id TEXT NOT NULL, target_id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (user_id, target_id))`,
 ];
-const MIGRATIONS = [`ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`];
+const MIGRATIONS = [`ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`];
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
@@ -922,6 +922,77 @@ export async function onRequest(ctx) {
         } catch (e) { /* modèle suivant */ }
       }
       return json({ items: [] });
+    }
+    // ---------- Changer de numéro : code secret actuel + code reçu sur le nouveau numéro ----------
+    // Annonces, messages, favoris et boutique restent sur le compte ; une fois tous les 30 jours ; jamais pour/vers un numéro administrateur
+    if (parts[0] === 'me' && parts[1] === 'phone' && !parts[2] && method === 'POST') {
+      const b = await readBody(req);
+      if (isAdmin(env, me)) return fail('admin', 403);
+      const u = await db.prepare('SELECT * FROM users WHERE id = ?').bind(me.id).first();
+      if ((u.phone_changed || 0) > Date.now() - 30 * 86400000) return json({ error: 'recent', days: Math.ceil(((u.phone_changed || 0) + 30 * 86400000 - Date.now()) / 86400000) }, 429);
+      if (u.lock_until > Date.now()) return json({ error: 'locked', min: Math.ceil((u.lock_until - Date.now()) / 60000) }, 429);
+      if (!sameStr(await hashPass(String(b.pin || ''), u.salt), u.pass_hash)) {
+        const fails = (u.fails || 0) + 1, lockn = (u.lockn || 0) + (fails >= 5 ? 1 : 0);
+        const wait = Math.min(24 * 3600000, 15 * 60000 * Math.pow(4, Math.max(0, lockn - 1)));
+        await db.prepare('UPDATE users SET fails = ?, lock_until = ?, lockn = ? WHERE id = ?').bind(fails >= 5 ? 0 : fails, fails >= 5 ? Date.now() + wait : 0, lockn, u.id).run();
+        if (fails >= 5) return json({ error: 'locked', min: Math.ceil(wait / 60000) }, 429);
+        return json({ error: 'badpass', left: 5 - fails }, 401);
+      }
+      await db.prepare('UPDATE users SET fails = 0 WHERE id = ?').bind(u.id).run();
+      const phone = String(b.phone || '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\D/g, '').slice(-8);
+      if (!/^[234]\d{7}$/.test(phone)) return fail('phone');
+      if (phone === u.phone) return fail('same');
+      if (adminList(env).includes(phone)) return fail('admin', 403);
+      if (await db.prepare('SELECT id FROM users WHERE phone = ?').bind(phone).first()) return fail('taken', 409);
+      const purpose = 'chg:' + u.id;
+      const last = await db.prepare('SELECT MAX(created) AS t, COUNT(*) AS n FROM wa_otp WHERE phone = ? AND created > ?').bind(phone, Date.now() - 3600000).first();
+      if (last && last.n >= 5) return fail('too_many', 429);
+      if (last && last.t && Date.now() - last.t < 45000) return fail('wait', 429);
+      const cq = (b.ch === 'sms' || b.ch === 'whatsapp') && smsOn(env) ? b.ch : '';
+      const nonce = crypto.randomUUID();
+      if (cq) {
+        const mark = cq === 'sms' ? 'SMS' : 'CWA';
+        const day = await db.prepare('SELECT COUNT(*) AS n FROM wa_otp WHERE phone = ? AND code = ? AND created > ?').bind(phone, mark, Date.now() - 86400000).first();
+        if (day && day.n >= 3) return fail('too_many', 429);
+        const sres = await chinqit(env, 'code', { phoneNumber: '+222' + phone, channel: cq, language: b.lang === 'fr' ? 'fr' : 'ar', codeLength: 6, expiresIn: 600, maxAttempts: 5 });
+        if (!sres.ok) { await waLog(db, cq + ' refusé (changement de numéro) : ' + String((sres.data && (sres.data.code || sres.data.message)) || '?').slice(0, 120)); return fail(cq === 'sms' ? 'sms_send' : 'wa_send', 502); }
+        await db.prepare('INSERT INTO wa_otp (nonce, phone, purpose, code, created) VALUES (?, ?, ?, ?, ?)').bind(nonce, phone, purpose, mark, Date.now()).run();
+      } else {
+        if (!otpOn(env)) return fail('otp_off', 503);
+        const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+        const sent = await waSendOtp(env, phone, code, b.lang);
+        if (!sent.ok) return fail(sent.err && sent.err.code === 131026 ? 'not_on_wa' : 'wa_send', 502);
+        await db.prepare('INSERT INTO wa_otp (nonce, phone, purpose, code, created) VALUES (?, ?, ?, ?, ?)').bind(nonce, phone, purpose, code, Date.now()).run();
+      }
+      await waLog(db, 'code de changement de numéro envoyé à …' + phone.slice(-2));
+      return json({ nonce, phone: fmtPhone(phone), ch: cq });
+    }
+    if (parts[0] === 'me' && parts[1] === 'phone' && parts[2] === 'check' && method === 'POST') {
+      const b = await readBody(req);
+      const row = await db.prepare('SELECT * FROM wa_otp WHERE nonce = ?').bind(String(b.nonce || '')).first();
+      if (!row || row.done || row.purpose !== 'chg:' + me.id || row.created < Date.now() - 10 * 60000) return fail('expired', 410);
+      if (row.tries >= 5) return fail('too_many', 429);
+      const code = String(b.code || '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\D/g, '');
+      if (row.code === 'SMS' || row.code === 'CWA') {
+        if (!/^\d{4,8}$/.test(code)) return fail('badcode', 400);
+        const c = await chinqit(env, 'check', { phoneNumber: '+222' + row.phone, otp: code, channel: row.code === 'SMS' ? 'sms' : 'whatsapp' });
+        if (!c.ok || !(c.data && c.data.verified)) {
+          await db.prepare('UPDATE wa_otp SET tries = tries + 1 WHERE nonce = ?').bind(row.nonce).run();
+          const k = c.data && c.data.code;
+          if (k === 'OTP_NOT_FOUND') return fail('expired', 410);
+          if (k === 'OTP_ATTEMPTS_EXHAUSTED' || k === 'OTP_VERIFY_LOCKED') return fail('too_many', 429);
+          return fail('badcode', 400);
+        }
+      } else if (!sameStr(code, row.code)) { await db.prepare('UPDATE wa_otp SET tries = tries + 1 WHERE nonce = ?').bind(row.nonce).run(); return fail('badcode', 400); }
+      await db.prepare('UPDATE wa_otp SET done = 1 WHERE nonce = ?').bind(row.nonce).run();
+      if (await db.prepare('SELECT id FROM users WHERE phone = ?').bind(row.phone).first()) return fail('taken', 409);
+      const old = me.phone;
+      await db.prepare('UPDATE users SET phone = ?, verified = 1, phone_changed = ? WHERE id = ?').bind(row.phone, Date.now(), me.id).run();
+      // le numéro affiché dans les annonces suit le compte
+      await db.prepare("UPDATE ads SET data = json_set(data, '$.phone', ?) WHERE user_id = ?").bind(fmtPhone(row.phone), me.id).run();
+      await waLog(db, 'numéro changé : …' + String(old).slice(-2) + ' → …' + row.phone.slice(-2));
+      const u = await db.prepare('SELECT * FROM users WHERE id = ?').bind(me.id).first();
+      return json({ done: true, user: publicUser(u, env) });
     }
     if (parts[0] === 'me' && parts[1] === 'pin' && method === 'POST') {
       const b = await readBody(req);
