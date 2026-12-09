@@ -449,11 +449,13 @@ export async function onRequest(ctx) {
     }
 
     // ---------- Médias (photos, vocal) ----------
-    if (parts[0] === 'media' && parts[1] && method === 'GET') {
+    if (parts[0] === 'media' && parts[1] && (method === 'GET' || method === 'HEAD')) {
       const id = parts[1];
       const r = await db.prepare('SELECT mime, length(bytes) AS n FROM media WHERE id = ?').bind(id).first();
       if (!r) return new Response('Not found', { status: 404 });
       const hdr = { 'content-type': r.mime, 'cache-control': 'public, max-age=31536000, immutable' };
+      // HEAD (Facebook, WhatsApp vérifient l'image de l'aperçu avant de la charger) : en-têtes seulement
+      if (method === 'HEAD') return new Response(null, { headers: hdr });
       if (!r.n) {
         const o = R2 ? await R2.get('m/' + id) : null;
         if (!o) return new Response('Not found', { status: 404 });
