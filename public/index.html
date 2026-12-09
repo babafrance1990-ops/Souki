@@ -389,7 +389,7 @@ html,body{overflow-x:hidden;max-width:100%}
 .ctile .ic svg,.chip.subt .ic svg{width:30px;height:30px}
 .ctile,.chip.subt{font-size:12.5px!important;gap:5px!important}
 .cattiles,.subgrid{gap:12px 4px!important;align-items:start!important}
-.cattiles{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.cattiles{display:flex!important;flex-wrap:wrap;justify-content:center}.cattiles>.ctile{width:calc(25% - 3px)}
 .typerow{gap:10px!important;margin-top:2px}.typerow .ctile{flex:0 0 74px;scroll-snap-align:start}
 .typerow.tgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 4px!important;align-items:start}.typerow.tgrid .ctile{flex:none;min-width:0}
 .trmore .ic{background:var(--tint);color:var(--brand);border:1.5px dashed var(--brand)}.trmore>span:last-child{color:var(--brand);font-weight:800}
