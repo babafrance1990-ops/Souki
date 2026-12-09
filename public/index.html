@@ -787,7 +787,7 @@ var TX={
   voiceLbl:'Annonce vocale',voiceRec:'Enregistrer un message vocal',voiceHelp:'Décrivez votre article en 30 secondes, en hassaniya, en arabe ou en français.',voiceDel:'Supprimer le vocal',voiceTooBig:'Message trop long : 1 minute maximum.',voiceBad:'Choisissez un fichier audio.',voiceListen:'Écouter le vendeur',voiceTag:'Vocal',
   eco:'Économie de données',ecoOn:'activée',ecoOff:'désactivée',ecoShow:'Voir la photo',ecoToastOn:'Économie de données activée : les photos se chargent seulement quand vous les ouvrez.',ecoToastOff:'Économie de données désactivée',
   draftBack:'Brouillon retrouvé : votre annonce est restée là où vous l’aviez laissée.',draftClear:'Recommencer',
-  shareWa:'Partager sur WhatsApp',shareTxt:'{t} – {p}\n{l}',brandLine:'📲 Trouvé sur Bi3li – bi3li.net',
+  shareWa:'Partager sur WhatsApp',chgT:'Changer de numéro',chgIntro:'Vos annonces, messages, favoris et votre boutique restent sur votre compte.',chgPin:'Votre code secret actuel',chgNew:'Nouveau numéro (8 chiffres)',chgBtn:'Recevoir le code sur le nouveau numéro',chgDone:'Votre numéro a été changé.',chgE_pinfmt:'Écrivez votre code secret à 4 chiffres.',chgE_badpass:'Code secret incorrect. Il reste {n} essai(s).',chgE_locked:'Trop d’essais. Réessayez dans {n} min.',chgE_recent:'Vous avez déjà changé de numéro récemment. Réessayez dans {n} jour(s).',chgE_phone:'Écrivez un numéro mauritanien de 8 chiffres.',chgE_same:'C’est déjà votre numéro.',chgE_taken:'Ce numéro est déjà utilisé par un autre compte.',chgE_admin:'Ce numéro ne peut pas être utilisé.',shareTxt:'{t} – {p}\n{l}',brandLine:'📲 Trouvé sur Bi3li – bi3li.net',
   shopVerified:'Boutique vérifiée',seeShop:'Voir la boutique',shopAds:'annonces en ligne',proTitle:'Compte commerçant',proIntro:'Pour les boutiques et les commerçants des marchés.',
   proB1:'Le badge « Boutique vérifiée » sur toutes vos annonces',proB2:'Votre vitrine avec toutes vos annonces au même endroit',proB3:'Vos annonces remontées en tête de liste chaque semaine',proPrice:'[PRIX] MRU par mois',
   shopName:'Nom de la boutique',shopMarket:'Marché ou lieu',shopMarketPh:'Ex. : marché Capitale',payWith:'Payer avec',payBtn:'Payer et activer (démo)',proOk:'Compte commerçant activé (démo : aucun paiement réel).',
@@ -918,7 +918,7 @@ var TX={
   voiceLbl:'إعلان صوتي',voiceRec:'سجّل رسالة صوتية',voiceHelp:'صف سلعتك في 30 ثانية بالحسانية أو العربية أو الفرنسية.',voiceDel:'حذف الرسالة الصوتية',voiceTooBig:'الرسالة طويلة جداً: دقيقة واحدة كحد أقصى.',voiceBad:'اختر ملفاً صوتياً.',voiceListen:'استمع إلى البائع',voiceTag:'صوتي',
   eco:'توفير الإنترنت',ecoOn:'مفعّل',ecoOff:'غير مفعّل',ecoShow:'عرض الصورة',ecoToastOn:'تم تفعيل توفير الإنترنت: لا تُحمّل الصور إلا عند فتحها.',ecoToastOff:'تم إيقاف توفير الإنترنت',
   draftBack:'تم استرجاع المسودة: إعلانك محفوظ كما تركته.',draftClear:'البدء من جديد',
-  shareWa:'مشاركة على واتساب',shareTxt:'{t} – {p}\n{l}',brandLine:'📲 وجدته على بيعلي – bi3li.net',
+  shareWa:'مشاركة على واتساب',chgT:'تغيير رقم الهاتف',chgIntro:'تبقى إعلاناتك ورسائلك ومفضلتك ومتجرك في حسابك.',chgPin:'رمزك السري الحالي',chgNew:'الرقم الجديد (8 أرقام)',chgBtn:'استلام الرمز على الرقم الجديد',chgDone:'تم تغيير رقمك.',chgE_pinfmt:'اكتب رمزك السري من 4 أرقام.',chgE_badpass:'الرمز السري غير صحيح. بقيت {n} محاولة.',chgE_locked:'محاولات كثيرة. أعد المحاولة بعد {n} دقيقة.',chgE_recent:'غيّرت رقمك مؤخراً. أعد المحاولة بعد {n} يوم.',chgE_phone:'اكتب رقماً موريتانياً من 8 أرقام.',chgE_same:'هذا رقمك الحالي.',chgE_taken:'هذا الرقم مستعمل في حساب آخر.',chgE_admin:'لا يمكن استعمال هذا الرقم.',shareTxt:'{t} – {p}\n{l}',brandLine:'📲 وجدته على بيعلي – bi3li.net',
   shopVerified:'متجر موثّق',seeShop:'عرض المتجر',shopAds:'إعلانات منشورة',proTitle:'حساب تاجر',proIntro:'للمتاجر وتجار الأسواق.',
   proB1:'شارة «متجر موثّق» على كل إعلاناتك',proB2:'واجهة خاصة بمتجرك تجمع كل إعلاناتك',proB3:'رفع إعلاناتك إلى أعلى القائمة كل أسبوع',proPrice:'[السعر] أوقية شهرياً',
   shopName:'اسم المتجر',shopMarket:'السوق أو المكان',shopMarketPh:'مثال: سوق العاصمة',payWith:'الدفع عبر',payBtn:'ادفع وفعّل (تجربة)',proOk:'تم تفعيل حساب التاجر (تجربة: لا يوجد دفع حقيقي).',
@@ -1465,8 +1465,8 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.w
 /* Code envoyé par Bi3li sur le WhatsApp du client (comme un SMS) ; l'ancienne méthode reste en secours */
 // ch = 'sms' (ChinqIT, si disponible) ou WhatsApp
 function otpSend(purpose,phone,ch){if(S.otpBusy)return;ch=ch||(S.otp&&S.otp.ch)||'';S.otpBusy=true;if(S.otp)S.otp.err='';render(true);
-  api('POST','wa/otp',{purpose:purpose,phone:phone,lang:S.lang,ch:ch}).then(function(r){S.otpBusy=false;S.waJob=null;S.otp={purpose:purpose,phone:r.phone||phone,nonce:r.nonce,code:'',err:'',ch:r.ch||ch,t:Date.now()};otpTick();render(true);var i=app.querySelector('#otpin');if(i)i.focus();})
-  .catch(function(e){S.otpBusy=false;var c=e&&e.code,m=t(c==='sms_send'?'smsFail':c==='wa_send'&&ch==='whatsapp'?'cwaFail':c==='not_on_wa'?'otpNotWa':c==='wait'?'otpWait':c==='too_many'?'e_locked':c==='nouser'?'e_nouser':c==='phone'?'errPhone':'otpFail');
+  (purpose==='chg'?api('POST','me/phone',{pin:(S.chg||{}).pin,phone:phone,lang:S.lang,ch:ch}):api('POST','wa/otp',{purpose:purpose,phone:phone,lang:S.lang,ch:ch})).then(function(r){S.otpBusy=false;S.waJob=null;S.otp={purpose:purpose,phone:r.phone||phone,nonce:r.nonce,code:'',err:'',ch:r.ch||ch,t:Date.now()};otpTick();render(true);var i=app.querySelector('#otpin');if(i)i.focus();})
+  .catch(function(e){S.otpBusy=false;var c=e&&e.code;if(purpose==='chg'&&!(S.otp&&S.otp.nonce)){S.otp=null;S.chg=S.chg||{};var d=(e&&e.data)||{};S.chg.err=t('chgE_'+c)!=='chgE_'+c?t('chgE_'+c).replace('{n}',d.left||d.min||d.days||''):t(c==='sms_send'?'smsFail':c==='wait'?'otpWait':c==='too_many'?'e_locked':'otpFail');render(true);return;}var m=t(c==='sms_send'?'smsFail':c==='wa_send'&&ch==='whatsapp'?'cwaFail':c==='not_on_wa'?'otpNotWa':c==='wait'?'otpWait':c==='too_many'?'e_locked':c==='nouser'?'e_nouser':c==='phone'?'errPhone':'otpFail');
     if(S.screen==='forgot'&&S.fg&&!(S.otp&&S.otp.nonce)){S.otp=null;S.fg.errK=c;S.fg.err=m;render(true);return;}
     if(S.otp&&S.otp.purpose===purpose)S.otp.err=m;else S.otp={purpose:purpose,phone:phone,nonce:'',code:'',err:m,ch:ch};render(true);});}
 // Compte à rebours d'une minute avant de proposer l'autre moyen (WhatsApp) et le renvoi
@@ -1474,9 +1474,10 @@ function otpLeft(){var O=S.otp;return O&&O.t?Math.max(0,60-Math.floor((Date.now(
 function otpTick(){clearInterval(S.otpTimer);S.otpTimer=setInterval(function(){var n=otpLeft(),el=app.querySelector('#otpleft');if(el)el.textContent=n;if(n<=0){clearInterval(S.otpTimer);if(S.otp&&S.otp.nonce)render(true);}},1000);}
 function otpCheck(){var O=S.otp;if(!O||!O.nonce||S.otpBusy)return;if(!/^\d{6}$/.test(O.code)){O.err=t('otpBad');render(true);return;}
   S.otpBusy=true;O.err='';render(true);
-  api('POST','wa/otp/check',{nonce:O.nonce,code:O.code}).then(function(r){S.otpBusy=false;S.otp=null;otpDone(O.purpose,r);})
+  api('POST',O.purpose==='chg'?'me/phone/check':'wa/otp/check',{nonce:O.nonce,code:O.code}).then(function(r){S.otpBusy=false;S.otp=null;otpDone(O.purpose,r);})
   .catch(function(e){S.otpBusy=false;O.code='';O.err=t(e&&e.code==='expired'?'otpExp':e&&e.code==='too_many'?'e_locked':e&&e.code==='badcode'?'otpBad':'netErr');render(true);var i=app.querySelector('#otpin');if(i)i.focus();});}
 function otpDone(purpose,r){
+  if(purpose==='chg'){S.chg=null;setUser(r.user);toast(t('chgDone'));loadAds().catch(function(){});render(true);return;}
   if((purpose==='login'||purpose==='reset')&&r.token){TOKEN=r.token;save('token',TOKEN);setUser(r.user,true);S.login={step:'phone',phone:'',pin:'',name:'',pass:'',err:''};S.forgot=false;
     if(purpose==='reset'){S.np={a:'',b:'',err:''};S.screen='newpin';render();Promise.all([loadAds(),loadConvs()]).catch(function(){});}
     else Promise.all([loadAds(),loadConvs()]).then(afterLogin);return;}
@@ -3565,6 +3566,12 @@ V.profile=function(){
    '<div class="field"><label for="pcity">'+t('city')+'</label><select id="pcity" class="inp" data-prof="city">'+cityOpts+'</select></div>'+
    '<div class="field"><div class="legend">'+t('phoneLbl')+'</div><div dir="ltr" style="font-size:16px;color:var(--muted)">+222 '+esc(u.phone)+'</div></div>'+
    '<button class="btn primary wide" data-a="saveprof">'+t('save')+'</button>'+
+   /* changer de numéro : code secret actuel + code reçu sur le nouveau numéro */
+   (u.admin?'':'<h2>'+t('chgT')+'</h2>'+(S.otp&&S.otp.purpose==='chg'?otpBox('chg'):'<p class="meta" style="margin:0">'+t('chgIntro')+'</p>'+
+     '<div class="field"><label for="chgpin">'+t('chgPin')+'</label><input id="chgpin" class="inp" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="current-password" placeholder="••••" style="letter-spacing:.5em;font-size:22px;max-width:180px"></div>'+
+     '<div class="field"><label for="chgphone">'+t('chgNew')+'</label><input id="chgphone" class="inp" type="tel" inputmode="numeric" maxlength="8" dir="ltr" placeholder="22 00 00 00" style="font-size:18px;letter-spacing:2px;max-width:220px"></div>'+
+     (S.chg&&S.chg.err?'<div class="err" role="alert">'+S.chg.err+'</div>':'')+
+     '<button class="btn wide" data-a="chgstart"'+(S.otpBusy?' disabled':'')+'>'+t(S.otpBusy?'sending':'chgBtn')+'</button>'))+
    '<h2>'+t('pinChange')+'</h2><div class="field"><label for="pnewpin">'+t('pinNewL')+'</label><input id="pnewpin" class="inp" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="new-password" placeholder="••••" style="letter-spacing:.5em;font-size:22px;max-width:180px"><div class="meta">'+t('passHelp')+'</div></div>'+
    '<button class="btn wide" data-a="savepin">'+t('pinChange')+'</button></div></div>';};
 
@@ -4341,6 +4348,9 @@ app.addEventListener('click',function(e){
    case 'otpcheck':otpCheck();break;
    case 'otpresend':if(S.otp)otpSend(S.otp.purpose,S.otp.phone);break;
    case 'otpcancel':S.otp=null;render(true);break;
+   case 'chgstart':var cp=(app.querySelector('#chgpin')||{}).value||'',cn=String((app.querySelector('#chgphone')||{}).value||'').replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x660);}).replace(/\D/g,'').slice(-8);
+     S.chg={pin:cp,phone:cn,err:''};if(!/^\d{4}$/.test(cp)){S.chg.err=t('chgE_pinfmt');render(true);break;}if(!/^[234]\d{7}$/.test(cn)){S.chg.err=t('chgE_phone');render(true);break;}
+     otpSend('chg',cn,S.smsOn?'sms':'');break;
    case 'l2go':l2go();break;
    case 'hcity':S.hcol=false;var hh=app.querySelector('.hdr.hhome');if(hh)hh.classList.remove('hcl');var cs=app.querySelector('#city');if(cs){cs.focus();try{cs.showPicker&&cs.showPicker();}catch(e){}}break;
    case 'chatopts':S.chatOpts=!S.chatOpts;S.chatAsk=null;render(true);break;
