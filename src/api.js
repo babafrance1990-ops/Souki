@@ -408,7 +408,7 @@ async function teamNotify(db, me, owner, ad) {
 }
 function prospectOut(r) {
   return { id: r.id, phone: r.phone, name: r.name, src: r.src || '', note: r.note || '', item: r.item ? JSON.parse(r.item) : null, txt: r.txt || '', thumb: r.thumb || '',
-    photos: JSON.parse(r.photos || '[]'), status: r.status, tries: r.tries || 0, contacted: r.contacted || 0, userId: r.user_id || '', adId: r.ad_id || '', created: r.created, updated: r.updated, registered: !!r.reg, nowa: !!r.nowa, ownerId: r.owner_id || '', ownerName: r.owner_name || '', verified: !!(r.pverified || r.uver) };
+    photos: JSON.parse(r.photos || '[]'), status: r.status, tries: r.tries || 0, contacted: r.contacted || 0, userId: r.user_id || '', adId: r.ad_id || '', created: r.created, updated: r.updated, registered: !!r.reg, nowa: !!r.nowa, ownerId: r.owner_id || '', ownerName: r.owner_name || '', ownerPhone: r.owner_phone ? fmtPhone(r.owner_phone) : '', ownerGone: !!r.owner_id && !r.owner_phone, verified: !!(r.pverified || r.uver) };
 }
 
 // Nettoyage de nuit (tâche planifiée Cloudflare, voir wrangler.jsonc) : photos envoyées à l'avance
@@ -1387,7 +1387,7 @@ export async function onRequest(ctx) {
           item: b.item && typeof b.item === 'object' ? JSON.stringify(b.item).slice(0, 6000) : null,
           txt: String(b.txt || '').slice(0, 3000), thumb: /^data:image\/(jpeg|png|webp);base64,/.test(String(b.thumb || '')) && String(b.thumb).length < 40000 ? String(b.thumb) : '',
         });
-        const SEL = 'SELECT p.*, (SELECT COUNT(*) FROM users u WHERE u.phone = p.phone) AS reg, (SELECT MAX(COALESCE(u.verified, 0)) FROM users u WHERE u.phone = p.phone) AS uver, (SELECT name FROM users o WHERE o.id = p.owner_id) AS owner_name FROM prospects p';
+        const SEL = 'SELECT p.*, (SELECT COUNT(*) FROM users u WHERE u.phone = p.phone) AS reg, (SELECT MAX(COALESCE(u.verified, 0)) FROM users u WHERE u.phone = p.phone) AS uver, (SELECT name FROM users o WHERE o.id = p.owner_id) AS owner_name, (SELECT phone FROM users o WHERE o.id = p.owner_id) AS owner_phone FROM prospects p';
         // un recruteur ne voit que ses vendeurs ; l'administrateur voit tout le monde
         const one = async (id) => { const r = await db.prepare(SEL + ' WHERE p.id = ?').bind(id).first(); return r && (boss || r.owner_id === me.id) ? r : null; };
         if (!parts[2] && method === 'GET') {
