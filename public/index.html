@@ -250,6 +250,7 @@ textarea.inp{height:auto;padding:12px 14px;resize:none;line-height:1.5}
 .hchips{display:flex;overflow-x:auto;gap:6px;padding:2px 8px;scrollbar-width:none}.hchips::-webkit-scrollbar{display:none}
 .hone .hrowA{gap:6px;align-items:center;flex-wrap:nowrap}.hone .hrowA .logo{flex:none;padding:0}.hone .hrowA .hlogo{width:34px;height:34px;border-radius:9px}
 .hone .searchbox{height:40px;margin:0}.hone .searchbox input{min-width:0}.hone .hcityA{flex:none;max-width:104px;height:34px;padding:0 8px;border-radius:17px;background:rgba(255,255,255,.16);color:#fff;gap:3px}.hone .hcityA .hsel{max-width:78px;font-size:13px;text-overflow:ellipsis}.hone .hrowA .pill{flex:none}
+.rcfgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.rcfgrid .chip{justify-content:center;text-align:center;white-space:normal;padding:7px 4px;font-size:13px;min-width:0}
 .hcol{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none}.hchip{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 10px;border-radius:18px;border:1px solid var(--line);background:var(--card,#fff);font:inherit;color:inherit;white-space:nowrap;cursor:pointer;max-width:none;min-height:54px;padding:4px 12px 4px 5px;border-radius:28px}.hchip>span:first-child{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}.hchip b{overflow:hidden;text-overflow:ellipsis}
 .hchip b{font-size:13.5px;font-weight:700}.hchip.on b{color:#fff}
 .resbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;background:var(--brand);border-radius:28px;box-shadow:0 6px 18px rgba(0,0,0,.28);padding:0 6px;white-space:nowrap}
@@ -5027,7 +5028,7 @@ V.recruit=function(){
     '<div class="field"><label for="rcnm">'+rt('rcName')+'</label><input id="rcnm" class="inp" data-rcf="name" maxlength="30" value="'+esc(F.name)+'"></div>'+
     '<div class="two"><div class="field"><label>'+rt('rcSrc')+'</label>'+srcSel+'</div><div class="field"><label for="rcnt">'+rt('rcNote')+'</label><input id="rcnt" class="inp" data-rcf="note" maxlength="300" value="'+esc(F.note)+'"></div></div>'+
     '<button class="btn primary wide" data-a="rcsave" style="height:50px"'+(R.busy?' disabled':'')+'>'+svg(I.check,20)+rt('rcSave')+'</button></div>';
-  var chips='<div class="row" style="gap:6px;overflow-x:auto;padding-bottom:4px">'+['all'].concat(RC_ST).map(function(f){var n=f==='all'?L.length:cnt[f];return '<button class="chip" data-a="rcf" data-v="'+f+'" aria-pressed="'+(R.f===f)+'">'+(f==='all'?rt('f_all'):rt('st_'+f))+' ('+n+')</button>';}).join('')+'</div>';
+  var chips='<div class="rcfgrid">'+['all'].concat(RC_ST).map(function(f){var n=f==='all'?L.length:cnt[f];return '<button class="chip" data-a="rcf" data-v="'+f+'" aria-pressed="'+(R.f===f)+'">'+(f==='all'?rt('f_all'):rt('st_'+f))+' ('+n+')</button>';}).join('')+'</div>';
   var q=inorm(R.q||'').trim(),qd=String(R.q||'').replace(/\D/g,'');
   var shown=L.filter(function(p){return (R.f==='all'||rcState(p)===R.f)&&(!q||inorm(p.name).indexOf(q)>-1||(qd&&p.phone.indexOf(qd)>-1));});
   var order={relance:0,accepted:1,new:2,contacted:3,published:4,refused:5};shown.sort(function(a,b){return order[rcState(a)]-order[rcState(b)]||b.updated-a.updated;});
