@@ -111,6 +111,16 @@ export default {
     if (url.pathname.startsWith('/api/')) return onRequest({ request, env, ctx });
     if (url.pathname === '/.well-known/assetlinks.json')
       return new Response(JSON.stringify(ASSETLINKS, null, 2), { headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=3600' } });
+    // Liens courts à partager : bi3li.net/app (bonne boutique selon le téléphone) et bi3li.net/ios (App Store)
+    // (le lien App Store complet contient le nom arabe codé en %D8%A8…, illisible quand on le partage)
+    if (url.pathname === '/ios' || url.pathname === '/iphone') return Response.redirect('https://apps.apple.com/app/id6841390327', 302);
+    if (url.pathname === '/app' || url.pathname === '/telecharger') {
+      const ua = request.headers.get('user-agent') || '';
+      if (/iPhone|iPad|iPod|Macintosh/i.test(ua)) return Response.redirect('https://apps.apple.com/app/id6841390327', 302);
+      // Android : Play Store quand l'appli sera publiée (accès production attendu vers le 19/12/2026) ; en attendant, le site
+      if (/Android/i.test(ua) && env.PLAY_LIVE === '1') return Response.redirect('https://play.google.com/store/apps/details?id=' + (env.ANDROID_PKG || 'net.bi3li.twa'), 302);
+      return Response.redirect('https://bi3li.net/', 302);
+    }
     const id = url.searchParams.get('annonce');
     if (url.pathname === '/' && id) return withAdPreview(request, env, url, id);
     const b = url.searchParams.get('b');
