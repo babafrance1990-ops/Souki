@@ -1244,7 +1244,7 @@ export async function onRequest(ctx) {
     // ---------- Administration ----------
     if (parts[0] === 'admin') {
       const boss = isAdmin(env, me);
-      if (!boss && !((parts[1] === 'prospects' || parts[1] === 'publish') && isRecruiter(env, me))) return fail('forbidden', 403);
+      if (!boss && !((parts[1] === 'prospects' || parts[1] === 'publish' || parts[1] === 'lookup') && isRecruiter(env, me))) return fail('forbidden', 403);
       if (parts[1] === 'users' && !parts[2] && method === 'POST') {
         const b = await readBody(req);
         const phone = String(b.phone || '').replace(/\D/g, '').slice(-8);
@@ -1272,8 +1272,9 @@ export async function onRequest(ctx) {
         if (!ad.title || !ad.cat || typeof ad.price !== 'number') return fail('invalid');
         let owner = await db.prepare('SELECT * FROM users WHERE phone = ?').bind(phone).first(), pass = '';
         if (owner && owner.blocked) return fail('blocked', 403);
-        // un recruteur publie seulement pour ses vendeurs déjà inscrits ; jamais si le vendeur a refusé que l'équipe publie pour lui
-        if (!boss && !(owner && await canTeamPost(db, env, me, owner))) return fail('not_yours', 403);
+        // un جالب بائعين peut publier pour n'importe quel numéro (compte créé si besoin), sauf pour un compte administrateur
+        // et jamais si le vendeur a refusé que l'équipe publie pour lui
+        if (!boss && owner && isAdmin(env, owner)) return fail('not_yours', 403);
         if (owner && owner.id !== me.id && owner.teamok === 0) return fail('team_off', 403);
         if (!boss) b.verify = false;
         if (!owner) {
@@ -1293,7 +1294,13 @@ export async function onRequest(ctx) {
         if (owner.verified) out.sv = 1;
         if (owner.id !== me.id) {
           if (!pass) await teamNotify(db, me, owner, out);
-          else await db.prepare('UPDATE ads SET posted_by = ? WHERE id = ?').bind(me.id, out.id).run();
+          await db.prepare('UPDATE ads SET posted_by = ? WHERE id = ?').bind(me.id, out.id).run();
+          // le vendeur apparaît dans la liste « جلب البائعين » de celui qui a publié (s'il n'y est pas déjà)
+          if (!(await db.prepare('SELECT id FROM prospects WHERE phone = ?').bind(phone).first())) {
+            const now = Date.now();
+            await db.prepare('INSERT INTO prospects (id, phone, name, src, note, item, txt, thumb, status, created, updated, photos, owner_id, user_id, ad_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+              .bind(uid('p'), phone, owner.name, 'other', '', null, '', '', 'published', now, now, '[]', me.id, owner.id, out.id).run();
+          }
         }
         return json({ ad: out, pass, existed: !pass, phone, name: owner.name, verified: !!owner.verified });
       }
