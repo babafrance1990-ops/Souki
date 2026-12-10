@@ -430,6 +430,37 @@ export async function cleanupTmp(env) {
   return total;
 }
 
+// Supprime un compte et tout ce qui lui appartient (le compte lui-même, ou un administrateur pour nettoyer le site)
+async function purgeUser(db, me) {
+  const { results: ads } = await db.prepare('SELECT id, data FROM ads WHERE user_id = ?').bind(me.id).all();
+  for (const a of ads) { try { const v = JSON.parse(a.data).video; if (v) await dropVideo(db, v); } catch (e) { /* ignore */ } }
+  const { results: vids } = await db.prepare('SELECT id FROM videos WHERE user_id = ?').bind(me.id).all();
+  for (const v of vids) { try { await dropVideo(db, '/api/videos/' + v.id); } catch (e) { /* ignore */ } }
+  const { results: med } = await db.prepare('SELECT id FROM media WHERE user_id = ?').bind(me.id).all();
+  const { results: cs } = await db.prepare('SELECT id FROM convs WHERE buyer_id = ? OR seller_id = ?').bind(me.id, me.id).all();
+  const adIds = ads.map((a) => a.id), convIds = cs.map((c) => c.id);
+  const q = [];
+  for (const id of adIds) q.push(db.prepare('DELETE FROM reports WHERE ad_id = ?').bind(id), db.prepare('DELETE FROM ad_contacts WHERE ad_id = ?').bind(id));
+  for (const id of convIds) q.push(db.prepare('DELETE FROM messages WHERE conv_id = ?').bind(id));
+  q.push(
+    db.prepare('DELETE FROM convs WHERE buyer_id = ? OR seller_id = ?').bind(me.id, me.id),
+    db.prepare('DELETE FROM ads WHERE user_id = ?').bind(me.id),
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(me.id),
+    db.prepare('DELETE FROM push_tokens WHERE user_id = ?').bind(me.id),
+    db.prepare('DELETE FROM follows WHERE follower_id = ? OR target_id = ?').bind(me.id, me.id),
+    db.prepare('DELETE FROM reviews WHERE author_id = ? OR target_id = ?').bind(me.id, me.id),
+    db.prepare('DELETE FROM blocks WHERE user_id = ? OR target_id = ?').bind(me.id, me.id),
+    db.prepare('DELETE FROM ad_contacts WHERE user_id = ?').bind(me.id),
+    db.prepare('UPDATE reports SET reporter_id = NULL WHERE reporter_id = ?').bind(me.id),
+    db.prepare('UPDATE prospects SET user_id = NULL, ad_id = NULL WHERE user_id = ?').bind(me.id),
+    db.prepare('DELETE FROM wa_otp WHERE phone = ?').bind(me.phone),
+    db.prepare('DELETE FROM wa_codes WHERE phone = ?').bind(me.phone),
+    db.prepare('DELETE FROM users WHERE id = ?').bind(me.id),
+  );
+  for (let i = 0; i < q.length; i += 50) await db.batch(q.slice(i, i + 50));
+  await dropMedia(db, med.map((o) => o.id));
+}
+
 export async function onRequest(ctx) {
   const { request: req, env } = ctx;
   const db = env.DB;
@@ -1055,33 +1086,7 @@ export async function onRequest(ctx) {
     if (parts[0] === 'me' && !parts[1] && method === 'DELETE') {
       const b = await readBody(req);
       if (!sameStr(await hashPass(String(b.password || ''), me.salt), me.pass_hash)) return json({ error: 'badpass' }, 401);
-      const { results: ads } = await db.prepare('SELECT id, data FROM ads WHERE user_id = ?').bind(me.id).all();
-      for (const a of ads) { try { const v = JSON.parse(a.data).video; if (v) await dropVideo(db, v); } catch (e) { /* ignore */ } }
-      const { results: vids } = await db.prepare('SELECT id FROM videos WHERE user_id = ?').bind(me.id).all();
-      for (const v of vids) { try { await dropVideo(db, '/api/videos/' + v.id); } catch (e) { /* ignore */ } }
-      const { results: med } = await db.prepare('SELECT id FROM media WHERE user_id = ?').bind(me.id).all();
-      const { results: cs } = await db.prepare('SELECT id FROM convs WHERE buyer_id = ? OR seller_id = ?').bind(me.id, me.id).all();
-      const adIds = ads.map((a) => a.id), convIds = cs.map((c) => c.id);
-      const q = [];
-      for (const id of adIds) q.push(db.prepare('DELETE FROM reports WHERE ad_id = ?').bind(id), db.prepare('DELETE FROM ad_contacts WHERE ad_id = ?').bind(id));
-      for (const id of convIds) q.push(db.prepare('DELETE FROM messages WHERE conv_id = ?').bind(id));
-      q.push(
-        db.prepare('DELETE FROM convs WHERE buyer_id = ? OR seller_id = ?').bind(me.id, me.id),
-        db.prepare('DELETE FROM ads WHERE user_id = ?').bind(me.id),
-        db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(me.id),
-        db.prepare('DELETE FROM push_tokens WHERE user_id = ?').bind(me.id),
-        db.prepare('DELETE FROM follows WHERE follower_id = ? OR target_id = ?').bind(me.id, me.id),
-        db.prepare('DELETE FROM reviews WHERE author_id = ? OR target_id = ?').bind(me.id, me.id),
-        db.prepare('DELETE FROM blocks WHERE user_id = ? OR target_id = ?').bind(me.id, me.id),
-        db.prepare('DELETE FROM ad_contacts WHERE user_id = ?').bind(me.id),
-        db.prepare('UPDATE reports SET reporter_id = NULL WHERE reporter_id = ?').bind(me.id),
-        db.prepare('UPDATE prospects SET user_id = NULL, ad_id = NULL WHERE user_id = ?').bind(me.id),
-        db.prepare('DELETE FROM wa_otp WHERE phone = ?').bind(me.phone),
-        db.prepare('DELETE FROM wa_codes WHERE phone = ?').bind(me.phone),
-        db.prepare('DELETE FROM users WHERE id = ?').bind(me.id),
-      );
-      for (let i = 0; i < q.length; i += 50) await db.batch(q.slice(i, i + 50));
-      await dropMedia(db, med.map((o) => o.id));
+      await purgeUser(db, me);
       return json({ ok: true });
     }
     if (parts[0] === 'me') {
@@ -1519,6 +1524,13 @@ export async function onRequest(ctx) {
         return json({ users: results.map((u) => ({ id: u.id, phone: fmtPhone(u.phone), name: u.name, since: u.created, blocked: !!u.blocked, ads: u.ads, role: u.role || '', verified: !!u.verified })) });
       }
       const target = parts[1] === 'users' && parts[2] ? await db.prepare('SELECT * FROM users WHERE id = ?').bind(parts[2]).first() : null;
+      // L'administrateur supprime un compte (nettoyage) : jamais le sien ni un autre administrateur
+      if (target && method === 'DELETE' && !parts[3]) {
+        if (target.id === me.id || isAdmin(env, target)) return fail('forbidden', 403);
+        await purgeUser(db, target);
+        await waLog(db, 'compte supprimé par l’administrateur : …' + String(target.phone).slice(-2));
+        return json({ ok: true });
+      }
       if (target && method === 'POST') {
         const b = await readBody(req);
         if (parts[3] === 'shopverify') {
