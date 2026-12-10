@@ -36,7 +36,7 @@ const SCHEMA = [
   // Blocage entre utilisateurs (exigé par Apple) : user_id ne reçoit plus de messages de target_id, et inversement
   `CREATE TABLE IF NOT EXISTS blocks (user_id TEXT NOT NULL, target_id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (user_id, target_id))`,
 ];
-const MIGRATIONS = [`ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`];
+const MIGRATIONS = [`ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`];
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
@@ -138,7 +138,7 @@ function isAdmin(env, u) {
   return !!u && adminList(env).includes(String(u.phone || '').replace(/\D/g, '').slice(-8));
 }
 function publicUser(u, env) {
-  return { verified: !!u.verified, admin: isAdmin(env || {}, u), recruiter: isRecruiter(env || {}, u), avatar: u.avatar || '', id: u.id, phone: fmtPhone(u.phone), name: u.name, city: u.city || '', since: u.created, shop: u.shop ? JSON.parse(u.shop) : null, favs: JSON.parse(u.favs || '[]'), searches: JSON.parse(u.searches || '[]'), teamok: u.teamok !== 0 };
+  return { verified: !!u.verified, admin: isAdmin(env || {}, u), recruiter: isRecruiter(env || {}, u), avatar: u.avatar || '', id: u.id, phone: fmtPhone(u.phone), name: u.name, city: u.city || '', since: u.created, shop: u.shop ? JSON.parse(u.shop) : null, favs: JSON.parse(u.favs || '[]'), searches: JSON.parse(u.searches || '[]'), teamok: u.teamok !== 0, terms: !!u.terms_at };
 }
 async function newSession(db, userId) {
   const token = crypto.randomUUID() + crypto.randomUUID();
@@ -549,7 +549,8 @@ export async function onRequest(ctx) {
         if (exists) return fail('exists', 409);
         const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
         const id = uid('u');
-        await db.prepare('INSERT INTO users (id, phone, name, pass_hash, salt, created) VALUES (?, ?, ?, ?, ?, ?)').bind(id, phone, name, await hashPass(pass, salt), salt, Date.now()).run();
+        // terms_at : date d'acceptation des conditions d'utilisation (case cochée à l'inscription)
+        await db.prepare('INSERT INTO users (id, phone, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, phone, name, await hashPass(pass, salt), salt, Date.now(), b.terms === true ? Date.now() : 0).run();
         const u = await db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
         return json({ token: await newSession(db, id), user: publicUser(u, env) });
       }
@@ -1083,6 +1084,11 @@ export async function onRequest(ctx) {
       }
     }
     // Suppression définitive du compte depuis l'application (exigé par Apple) : on confirme avec le code secret
+    // Acceptation des conditions d'utilisation (comptes créés avant, ou par l'équipe)
+    if (parts[0] === 'me' && parts[1] === 'terms' && method === 'POST') {
+      await db.prepare('UPDATE users SET terms_at = ? WHERE id = ?').bind(Date.now(), me.id).run();
+      return json({ ok: true });
+    }
     if (parts[0] === 'me' && !parts[1] && method === 'DELETE') {
       const b = await readBody(req);
       if (!sameStr(await hashPass(String(b.password || ''), me.salt), me.pass_hash)) return json({ error: 'badpass' }, 401);
