@@ -235,7 +235,8 @@ async function cleanShop(db, b, prevJson, ownerId) {
     const base = shopSlug(name);
     for (let i = 1; i < 50; i++) {
       const cand = i === 1 ? base : base + '-' + i;
-      const hit = await db.prepare('SELECT id FROM users WHERE shop LIKE ? AND id != ?').bind('%"slug":"' + cand + '"%', ownerId).first();
+      // instr() et non LIKE : un nom arabe long dépasse la longueur maximale d'un motif LIKE dans D1
+      const hit = await db.prepare('SELECT id FROM users WHERE instr(shop, ?) > 0 AND id != ?').bind('"slug":"' + cand + '"', ownerId).first();
       if (!hit) { o.slug = cand; break; }
     }
   }
@@ -804,7 +805,7 @@ export async function onRequest(ctx) {
     // ---------- Profil public ----------
     if (parts[0] === 'shops' && parts[1] && method === 'GET') {
       const slug = decodeURIComponent(parts[1]).slice(0, 60);
-      const u = await db.prepare('SELECT id FROM users WHERE shop LIKE ? AND COALESCE(blocked, 0) = 0').bind('%"slug":"' + slug.replace(/["%_]/g, '') + '"%').first();
+      const u = await db.prepare('SELECT id FROM users WHERE instr(shop, ?) > 0 AND COALESCE(blocked, 0) = 0').bind('"slug":"' + slug.replace(/["%_]/g, '') + '"').first();
       return u ? json({ id: u.id }) : fail('notfound', 404);
     }
     if (parts[0] === 'users' && parts[1] && method === 'GET') {

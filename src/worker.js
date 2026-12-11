@@ -73,8 +73,8 @@ async function withAdPreview(request, env, url, id) {
 async function withShopPreview(request, env, url, slug) {
   const res = await env.ASSETS.fetch(new Request(url.origin + '/', request));
   try {
-    const u = await env.DB.prepare('SELECT shop, avatar, (SELECT COUNT(*) FROM ads a WHERE a.user_id = users.id AND a.status = \'online\') AS n FROM users WHERE shop LIKE ?')
-      .bind('%"slug":"' + String(slug).replace(/["%_]/g, '').slice(0, 60) + '"%').first();
+    const u = await env.DB.prepare('SELECT shop, avatar, (SELECT COUNT(*) FROM ads a WHERE a.user_id = users.id AND a.status = \'online\') AS n FROM users WHERE instr(shop, ?) > 0')
+      .bind('"slug":"' + String(slug).replace(/["%_]/g, '').slice(0, 60) + '"').first(); // instr : noms arabes longs
     if (!u) return res;
     const sh = JSON.parse(u.shop);
     const img = u.avatar ? url.origin + u.avatar : url.origin + '/icon-512.png';
