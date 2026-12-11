@@ -1255,7 +1255,7 @@ export async function onRequest(ctx) {
     // ---------- Administration ----------
     if (parts[0] === 'admin') {
       const boss = isAdmin(env, me);
-      if (!boss && !((parts[1] === 'prospects' || parts[1] === 'publish' || parts[1] === 'lookup') && isRecruiter(env, me))) return fail('forbidden', 403);
+      if (!boss && !((parts[1] === 'prospects' || parts[1] === 'publish' || parts[1] === 'lookup' || parts[1] === 'shop') && isRecruiter(env, me))) return fail('forbidden', 403);
       if (parts[1] === 'users' && !parts[2] && method === 'POST') {
         const b = await readBody(req);
         const phone = String(b.phone || '').replace(/\D/g, '').slice(-8);
@@ -1274,7 +1274,46 @@ export async function onRequest(ctx) {
         const phone = String(url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-8);
         if (!/^[234]\d{7}$/.test(phone)) return fail('phone');
         const u = await db.prepare("SELECT id, name, phone, verified, blocked, created, (SELECT COUNT(*) FROM ads a WHERE a.user_id = users.id) AS ads FROM users WHERE phone = ?").bind(phone).first();
-        return json({ phone, user: u ? { id: u.id, name: u.name, phone: u.phone, verified: !!u.verified, blocked: !!u.blocked, ads: u.ads || 0, since: u.created } : null });
+        const sh = u && u.shop ? (() => { try { return JSON.parse(u.shop); } catch (e) { return null; } })() : null;
+        return json({ phone, user: u ? { id: u.id, name: u.name, phone: u.phone, verified: !!u.verified, blocked: !!u.blocked, ads: u.ads || 0, since: u.created, shop: sh, avatar: u.avatar || '', city: u.city || '' } : null });
+      }
+      // ---------- Équipe : créer la boutique d'un commerçant (admin et recruteurs) ; seul l'admin modifie une boutique existante ----------
+      if (parts[1] === 'shop' && method === 'POST') {
+        const b = await readBody(req);
+        const phone = String(b.phone || '').replace(/\D/g, '').slice(-8), name = String(b.name || '').trim().slice(0, 30);
+        if (!/^[234]\d{7}$/.test(phone)) return fail('phone');
+        let owner = await db.prepare('SELECT * FROM users WHERE phone = ?').bind(phone).first(), pass = '';
+        if (owner && owner.blocked) return fail('blocked', 403);
+        if (owner && owner.id === me.id) return fail('self');
+        if (!boss && owner && isAdmin(env, owner)) return fail('not_yours', 403);
+        if (owner && owner.teamok === 0) return fail('team_off', 403);
+        if (!boss && owner && owner.shop) return fail('shop_exists', 409);
+        if (!owner) {
+          if (!name) return fail('name');
+          pass = await newPin();
+          const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+          await db.prepare('INSERT INTO users (id, phone, name, city, pass_hash, salt, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            .bind(uid('u'), phone, name, String((b.shop && b.shop.city) || '').slice(0, 60), await hashPass(pass, salt), salt, Date.now()).run();
+          owner = await db.prepare('SELECT * FROM users WHERE phone = ?').bind(phone).first();
+        }
+        const shop = await cleanShop(db, b.shop, owner.shop, owner.id);
+        if (!shop) return fail('shop_name');
+        if (b.avatar) {
+          const av = (await storeMedia(db, owner.id, null, b.avatar, 600000)) || '';
+          if (av) {
+            const old = /^\/api\/media\/(\w+)$/.exec(owner.avatar || '');
+            if (old) await dropMedia(db, [old[1]]);
+            await db.prepare('UPDATE users SET avatar = ? WHERE id = ?').bind(av, owner.id).run();
+          }
+        }
+        await db.prepare('UPDATE users SET shop = ? WHERE id = ?').bind(shop, owner.id).run();
+        await syncShopAds(db, owner.id, null, shop);
+        // le recruteur garde ce commerçant dans sa liste (pour lui ajouter des annonces ensuite)
+        if (!boss && !(await db.prepare('SELECT id FROM prospects WHERE owner_id = ? AND (user_id = ? OR phone = ?)').bind(me.id, owner.id, phone).first())) {
+          try { await db.prepare("INSERT INTO prospects (id, owner_id, phone, name, src, status, note, user_id, created, updated) VALUES (?, ?, ?, ?, 'other', 'published', ?, ?, ?, ?)").bind(uid('p'), me.id, phone, owner.name, 'boutique', owner.id, Date.now(), Date.now()).run(); } catch (e) { /* liste non mise à jour */ }
+        }
+        await waLog(db, 'boutique ' + (pass ? 'créée avec compte' : 'enregistrée') + ' par l’équipe : …' + phone.slice(-2));
+        return json({ ok: true, id: owner.id, phone, name: owner.name, pass, slug: JSON.parse(shop).slug });
       }
       if (parts[1] === 'publish' && method === 'POST') {
         const b = await readBody(req), ad = b.ad || {};
@@ -1531,6 +1570,12 @@ export async function onRequest(ctx) {
       }
       const target = parts[1] === 'users' && parts[2] ? await db.prepare('SELECT * FROM users WHERE id = ?').bind(parts[2]).first() : null;
       // L'administrateur supprime un compte (nettoyage) : jamais le sien ni un autre administrateur
+      // L'administrateur supprime la boutique d'un commerçant (le compte et les annonces restent)
+      if (target && parts[3] === 'shop' && method === 'DELETE') {
+        await db.prepare('UPDATE users SET shop = NULL WHERE id = ?').bind(target.id).run();
+        await syncShopAds(db, target.id, null, null);
+        return json({ ok: true });
+      }
       if (target && method === 'DELETE' && !parts[3]) {
         if (target.id === me.id || isAdmin(env, target)) return fail('forbidden', 403);
         await purgeUser(db, target);
