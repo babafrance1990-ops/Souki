@@ -1529,7 +1529,7 @@ function card(a){
   var spec=specLine(a);
   var flags=(a.deliv?'<span class="flag deliv">'+svg('<path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',12)+t('delivB')+'</span>':'')+(a.video?'<span class="flag">'+svg(I.video,12)+t('vidTag')+'</span>':'')+(a.voice?'<span class="flag">'+svg(I.mic,12)+t('voiceTag')+'</span>':'')+(a.nego?'<span class="flag">'+t('negoB')+'</span>':'')+(a.estate&&noComm(a.estate)?'<span class="flag">'+t('noComm')+'</span>':'')+(a.estate&&a.estate.avance&&a.estate.avance!=='0'?'<span class="flag">'+tc('avanceFlag',a.estate.avance)+'</span>':'')+
     (!a.shop&&stypeOf(a)==='pro'?'<span class="flag">'+svg(I.shop2,12)+t('fl_pro')+'</span>':'');
-  var fav=S.favs.indexOf(a.id)>-1,np=(a.photos||[]).length,isNew=Date.now()-(a.t||0)<86400000&&a.status!=='sold';
+  var fav=S.favs.indexOf(a.id)>-1,np=(a.photos||[]).length,isNew=Date.now()-(a.t||0)<172800000&&a.status!=='sold';
   var over='<span class="cfav'+(fav?' on':'')+'" role="button" tabindex="0" data-a="fav" data-id="'+a.id+'" aria-pressed="'+fav+'" aria-label="'+t('favAdd')+'">'+svg(I.heart||'<path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3.2 4.5 6.8 4.5c2 0 3.6 1.1 5.2 3 1.6-1.9 3.2-3 5.2-3 3.6 0 5.9 3.7 4.4 7.2C19.5 16.4 12 21 12 21z"/>',20,2.2)+'</span>'+
     (np>1?'<span class="cnph">'+svg(I.cam,13)+' '+np+'</span>':'')+(isNew?'<span class="cnew">'+t('newB')+'</span>':'');
   var sl=a.seller?'<div class="meta cseller">'+esc(a.seller)+(a.sn?' · <b class="stars">★ '+String(a.sr).replace('.',S.lang==='ar'?'٫':',')+'</b> '+t('revN').replace('{n}',a.sn):'')+'</div>':'';
