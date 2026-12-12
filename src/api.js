@@ -1788,12 +1788,11 @@ export async function onRequest(ctx) {
         })));
         return json({ ok: true, id: mid, t, img, voice });
       }
-      // Supprimer un message vocal que l'on a envoyé (disparaît aussi chez l'autre personne)
+      // Supprimer un message que l'on a envoyé, texte, photo ou vocal (disparaît aussi chez l'autre personne)
       if (parts[2] === 'messages' && parts[3] && method === 'DELETE') {
         const m = await db.prepare('SELECT * FROM messages WHERE id = ? AND conv_id = ?').bind(Number(parts[3]), c.id).first();
         if (!m) return fail('not_found', 404);
         if (m.sender_id !== me.id) return fail('forbidden', 403);
-        if (!m.voice) return fail('not_voice', 400);
         await db.prepare('DELETE FROM messages WHERE id = ?').bind(m.id).run();
         return json({ ok: true });
       }
