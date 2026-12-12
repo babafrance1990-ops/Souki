@@ -1580,7 +1580,7 @@ export async function onRequest(ctx) {
           (SELECT COUNT(*) FROM users WHERE shop IS NOT NULL AND shop != '') AS shops,
           (SELECT COUNT(DISTINCT ad_id) FROM reports) AS reported,
           (SELECT COUNT(DISTINCT user_id) FROM ads WHERE created > ?) AS sellers7,
-          (SELECT COUNT(DISTINCT user_id) FROM messages WHERE t > ?) AS talkers7`).bind(week, week).first();
+          (SELECT COUNT(DISTINCT sender_id) FROM messages WHERE t > ?) AS talkers7`).bind(week, week).first();
         const { results: kinds } = await db.prepare('SELECT kind, COUNT(*) AS n FROM ad_contacts WHERE t > ? GROUP BY kind').bind(week).all();
         const { results: cats } = await db.prepare("SELECT json_extract(data, '$.cat') AS cat, COUNT(*) AS n FROM ads WHERE status = 'online' GROUP BY cat ORDER BY n DESC LIMIT 10").all();
         const { results: cities } = await db.prepare("SELECT city, COUNT(*) AS n FROM users WHERE city IS NOT NULL AND city != '' GROUP BY city ORDER BY n DESC LIMIT 8").all();
