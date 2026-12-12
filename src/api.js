@@ -28,6 +28,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS wa_codes (code TEXT PRIMARY KEY, phone TEXT NOT NULL, purpose TEXT NOT NULL, nonce TEXT NOT NULL, created INTEGER NOT NULL, done INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS ad_contacts (ad_id TEXT NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (ad_id, user_id, kind))`,
   `CREATE TABLE IF NOT EXISTS imgsearch (who TEXT NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS search_log (q TEXT NOT NULL, hits INTEGER NOT NULL, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, ad_id TEXT NOT NULL, reporter_id TEXT, reason TEXT, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS prospects (id TEXT PRIMARY KEY, phone TEXT NOT NULL, name TEXT NOT NULL, src TEXT DEFAULT '', note TEXT DEFAULT '', item TEXT, txt TEXT DEFAULT '', thumb TEXT DEFAULT '', status TEXT DEFAULT 'new', tries INTEGER DEFAULT 0, contacted INTEGER DEFAULT 0, user_id TEXT, ad_id TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS prospects_phone ON prospects(phone)`,
@@ -783,6 +784,9 @@ export async function onRequest(ctx) {
       const { results } = await db.prepare(`SELECT a.* FROM ads a JOIN users u ON u.id = a.user_id WHERE ${where.join(' AND ')} ORDER BY a.created DESC LIMIT ?`)
         .bind(...args, CANDIDATES).all();
       const hits = searchAds(results.map(adOut), { q: sp.get('q') || '', cat, f });
+      // Recherches tapées (1re page seulement) : sert à voir ce que les gens cherchent sans trouver
+      const qTxt = (sp.get('q') || '').trim().slice(0, 60).toLowerCase();
+      if (qTxt && !sp.get('before')) later(db.prepare('INSERT INTO search_log (q, hits, t) VALUES (?, ?, ?)').bind(qTxt, hits.length, Date.now()).run());
       // Pas de copie _d dans les résultats : la liste est plus légère
       const page = hits.slice(0, limit).map(({ _d, ...ad }) => ad);
       return json({ ads: page, more: hits.length > limit || results.length === CANDIDATES });
@@ -1219,7 +1223,7 @@ export async function onRequest(ctx) {
         return json({ ad: adOut({ ...row, created: now, data: JSON.stringify(a) }) });
       }
       if (parts[2] === 'sold' && method === 'POST') {
-        await db.prepare("UPDATE ads SET status = 'sold' WHERE id = ?").bind(row.id).run();
+        await db.prepare("UPDATE ads SET status = 'sold', data = json_set(data, '$.soldAt', ?) WHERE id = ?").bind(Date.now(), row.id).run(); // date de vente : délai moyen
         return json({ ok: true });
       }
       if (!parts[2] && method === 'DELETE') {
@@ -1580,7 +1584,25 @@ export async function onRequest(ctx) {
         const { results: kinds } = await db.prepare('SELECT kind, COUNT(*) AS n FROM ad_contacts WHERE t > ? GROUP BY kind').bind(week).all();
         const { results: cats } = await db.prepare("SELECT json_extract(data, '$.cat') AS cat, COUNT(*) AS n FROM ads WHERE status = 'online' GROUP BY cat ORDER BY n DESC LIMIT 10").all();
         const { results: cities } = await db.prepare("SELECT city, COUNT(*) AS n FROM users WHERE city IS NOT NULL AND city != '' GROUP BY city ORDER BY n DESC LIMIT 8").all();
+        const d30 = Date.now() - 30 * DAY;
+        const funnel = await db.prepare(`SELECT (SELECT COUNT(*) FROM users) AS registered,
+          (SELECT COUNT(DISTINCT user_id) FROM ads) AS posted,
+          (SELECT COUNT(DISTINCT seller_id) FROM convs) AS contacted,
+          (SELECT COUNT(DISTINCT user_id) FROM ads WHERE status = 'sold') AS sold`).first();
+        const conv = await db.prepare("SELECT COALESCE(SUM(views), 0) AS views, COALESCE(SUM(contacts), 0) AS contacts FROM ads WHERE status = 'online'").first();
+        const { results: topRate } = await db.prepare(`SELECT json_extract(data, '$.title') AS title, views, contacts FROM ads
+          WHERE status = 'online' AND COALESCE(views, 0) >= 10 ORDER BY CAST(COALESCE(contacts, 0) AS REAL) / views DESC LIMIT 5`).all();
+        const { results: searches } = await db.prepare('SELECT q, COUNT(*) AS n FROM search_log WHERE t > ? AND hits = 0 GROUP BY q ORDER BY n DESC LIMIT 12').bind(d30).all();
+        const sales = await db.prepare(`SELECT (SELECT COUNT(*) FROM ads) AS published, (SELECT COUNT(*) FROM ads WHERE status = 'sold') AS sold,
+          (SELECT AVG((CAST(json_extract(data, '$.soldAt') AS REAL) - created) / 86400000.0) FROM ads WHERE status = 'sold' AND json_extract(data, '$.soldAt') IS NOT NULL) AS avgDays`).first();
+        const retention = await db.prepare(`SELECT COUNT(*) AS base, SUM(CASE WHEN last_seen > created + 7 * 86400000 THEN 1 ELSE 0 END) AS back FROM users WHERE created < ?`).bind(Date.now() - 7 * DAY).first();
+        // Délai entre le 1er message de l'acheteur et la 1re réponse du vendeur (30 jours)
+        const response = await db.prepare(`SELECT AVG(r.rt - q.qt) AS ms, COUNT(*) AS n FROM
+          (SELECT m.conv_id, MIN(m.t) AS qt FROM messages m JOIN convs c ON c.id = m.conv_id WHERE m.sender_id = c.buyer_id AND m.t > ? GROUP BY m.conv_id) q
+          JOIN (SELECT m.conv_id, MIN(m.t) AS rt FROM messages m JOIN convs c ON c.id = m.conv_id WHERE m.sender_id = c.seller_id GROUP BY m.conv_id) r
+          ON r.conv_id = q.conv_id WHERE r.rt > q.qt`).bind(d30).first();
         return json({
+          funnel, conv, topRate, searches, sales, retention, response,
           totals,
           days: adsDay.map((x, i) => ({ t: x.t, ads: x.n, users: usersDay[i].n, msgs: msgsDay[i].n })),
           contacts: Object.fromEntries(kinds.map((k) => [k.kind, k.n])),
