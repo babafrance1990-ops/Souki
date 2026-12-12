@@ -36,7 +36,7 @@ const SCHEMA = [
   // Blocage entre utilisateurs (exigé par Apple) : user_id ne reçoit plus de messages de target_id, et inversement
   `CREATE TABLE IF NOT EXISTS blocks (user_id TEXT NOT NULL, target_id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (user_id, target_id))`,
 ];
-const MIGRATIONS = [`ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`];
+const MIGRATIONS = [`ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`];
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
@@ -1684,7 +1684,7 @@ export async function onRequest(ctx) {
         // une conversation n'existe pour le vendeur (et dans la liste) qu'après le 1er message envoyé
         return json({ convs: cs.filter((c) => withMsg.has(c.id)).map((c) => {
           const buyer = c.buyer_id === me.id, read = buyer ? c.buyer_read : c.seller_read;
-          const msgs = ms.filter((m) => m.conv_id === c.id).map((m) => ({ me: m.sender_id === me.id, txt: m.txt, t: m.t, img: m.img || '' }));
+          const msgs = ms.filter((m) => m.conv_id === c.id).map((m) => ({ me: m.sender_id === me.id, txt: m.txt, t: m.t, img: m.img || '', voice: m.voice || '' }));
           return { id: c.id, adId: c.ad_id, adPhoto: c.ad_photo || '', adTitle: c.ad_title || '', adDesc: c.ad_desc || '', title: c.title, seller: buyer ? c.seller_name : c.buyer_name, otherSince: buyer ? c.seller_created : c.buyer_created, otherCity: (buyer ? c.seller_city : c.buyer_city) || '', otherRead: buyer ? c.seller_read : c.buyer_read, otherId: buyer ? c.seller_id : c.buyer_id, otherAvatar: (buyer ? c.seller_avatar : c.buyer_avatar) || '', buyer, updated: c.updated, iBlocked: myBlocks.has(buyer ? c.seller_id : c.buyer_id), msgs, unread: msgs.filter((m) => !m.me && m.t > read).length };
         }) });
       }
@@ -1708,12 +1708,17 @@ export async function onRequest(ctx) {
         if (await isBlocked(db, c.buyer_id, c.seller_id)) return fail('blocked_user', 403);
         const b = await readBody(req);
         const txt = String(b.txt || '').trim().slice(0, 500);
-        let img = null;
+        let img = null, voice = null;
         if (b.img) img = await storeMedia(db, me.id, null, b.img, 1500000);
-        if (!txt && !img) return fail('empty');
+        // message vocal : audio enregistré sur le téléphone (1 minute max, environ 1,5 Mo)
+        if (b.voice) {
+          if (!/^data:audio\//.test(String(b.voice))) return fail('bad_voice');
+          voice = await storeMedia(db, me.id, null, b.voice, 1500000);
+        }
+        if (!txt && !img && !voice) return fail('empty');
         const t = Date.now();
         await db.batch([
-          db.prepare('INSERT INTO messages (conv_id, sender_id, txt, t, img) VALUES (?, ?, ?, ?, ?)').bind(c.id, me.id, txt, t, img),
+          db.prepare('INSERT INTO messages (conv_id, sender_id, txt, t, img, voice) VALUES (?, ?, ?, ?, ?, ?)').bind(c.id, me.id, txt, t, img, voice),
           db.prepare(`UPDATE convs SET updated = ?, ${col} = ? WHERE id = ?`).bind(t, t, c.id),
         ]);
         if (c.buyer_id === me.id) {
@@ -1722,10 +1727,10 @@ export async function onRequest(ctx) {
         // notification sur le téléphone de l'autre personne (si elle a l'application)
         later(pushTo(db, [c.buyer_id === me.id ? c.seller_id : c.buyer_id], (r) => ({
           title: (me.name + ' · ' + (c.title || '')).slice(0, 80),
-          body: (txt || (r.lang === 'fr' ? '📷 Photo' : '📷 صورة')).slice(0, 150),
+          body: (txt || (voice ? (r.lang === 'fr' ? '🎤 Message vocal' : '🎤 رسالة صوتية') : (r.lang === 'fr' ? '📷 Photo' : '📷 صورة'))).slice(0, 150),
           data: { type: 'msg', conv: c.id },
         })));
-        return json({ ok: true, t, img });
+        return json({ ok: true, t, img, voice });
       }
       // Signaler la personne de cette conversation (arrive dans les signalements de l'administrateur)
       if (parts[2] === 'report' && method === 'POST') {
