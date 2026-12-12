@@ -1154,7 +1154,24 @@ export async function onRequest(ctx) {
       if (parts[2] === 'report' && method === 'POST') {
         const b = await readBody(req);
         const dup = await db.prepare('SELECT id FROM reports WHERE ad_id = ? AND reporter_id = ?').bind(row.id, me.id).first();
-        if (!dup) await db.prepare('INSERT INTO reports (ad_id, reporter_id, reason, t) VALUES (?, ?, ?, ?)').bind(row.id, me.id, String(b.reason || '').slice(0, 300), Date.now()).run();
+        if (!dup) {
+          await db.prepare('INSERT INTO reports (ad_id, reporter_id, reason, t) VALUES (?, ?, ?, ?)').bind(row.id, me.id, String(b.reason || '').slice(0, 300), Date.now()).run();
+          // Notification discrète aux administrateurs : au 1er signalement, puis au 3e (sans son, pas de bruit pour chaque signalement)
+          const cnt = (await db.prepare('SELECT COUNT(DISTINCT reporter_id) AS n FROM reports WHERE ad_id = ?').bind(row.id).first())?.n || 0;
+          const suffixes = adminList(env);
+          if ((cnt === 1 || cnt === 3) && suffixes.length) {
+            const title = (JSON.parse(row.data).title || '').slice(0, 60);
+            later((async () => {
+              const { results: adm } = await db.prepare(`SELECT id FROM users WHERE ${suffixes.map(() => 'phone LIKE ?').join(' OR ')}`).bind(...suffixes.map((x) => '%' + x)).all();
+              await pushTo(db, adm.map((u) => u.id), (r) => ({
+                title: r.lang === 'ar' ? 'بلاغ جديد' : 'Nouveau signalement',
+                body: (r.lang === 'ar' ? `إعلان «${title}» : ${cnt} بلاغ` : `Annonce « ${title} » : ${cnt} signalement${cnt > 1 ? 's' : ''}`).slice(0, 150),
+                sound: null, priority: 'normal',
+                data: { type: 'report', ad: row.id },
+              }));
+            })());
+          }
+        }
         return json({ ok: true });
       }
       const admin = isAdmin(env, me);
