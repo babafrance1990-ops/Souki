@@ -1739,7 +1739,7 @@ export async function onRequest(ctx) {
         // une conversation n'existe pour le vendeur (et dans la liste) qu'après le 1er message envoyé
         return json({ convs: cs.filter((c) => withMsg.has(c.id)).map((c) => {
           const buyer = c.buyer_id === me.id, read = buyer ? c.buyer_read : c.seller_read;
-          const msgs = ms.filter((m) => m.conv_id === c.id).map((m) => ({ me: m.sender_id === me.id, txt: m.txt, t: m.t, img: m.img || '', voice: m.voice || '' }));
+          const msgs = ms.filter((m) => m.conv_id === c.id).map((m) => ({ id: m.id, me: m.sender_id === me.id, txt: m.txt, t: m.t, img: m.img || '', voice: m.voice || '' }));
           return { id: c.id, adId: c.ad_id, adPhoto: c.ad_photo || '', adTitle: c.ad_title || '', adDesc: c.ad_desc || '', title: c.title, seller: buyer ? c.seller_name : c.buyer_name, otherSince: buyer ? c.seller_created : c.buyer_created, otherCity: (buyer ? c.seller_city : c.buyer_city) || '', otherRead: buyer ? c.seller_read : c.buyer_read, otherId: buyer ? c.seller_id : c.buyer_id, otherAvatar: (buyer ? c.seller_avatar : c.buyer_avatar) || '', buyer, updated: c.updated, iBlocked: myBlocks.has(buyer ? c.seller_id : c.buyer_id), msgs, unread: msgs.filter((m) => !m.me && m.t > read).length };
         }) });
       }
@@ -1772,10 +1772,11 @@ export async function onRequest(ctx) {
         }
         if (!txt && !img && !voice) return fail('empty');
         const t = Date.now();
-        await db.batch([
+        const [ins] = await db.batch([
           db.prepare('INSERT INTO messages (conv_id, sender_id, txt, t, img, voice) VALUES (?, ?, ?, ?, ?, ?)').bind(c.id, me.id, txt, t, img, voice),
           db.prepare(`UPDATE convs SET updated = ?, ${col} = ? WHERE id = ?`).bind(t, t, c.id),
         ]);
+        const mid = ins?.meta?.last_row_id ?? null;
         if (c.buyer_id === me.id) {
           try { await db.prepare('INSERT OR IGNORE INTO ad_contacts (ad_id, user_id, kind, t) VALUES (?, ?, ?, ?)').bind(c.ad_id, me.id, 'msg', t).run(); } catch (e) { /* ignore */ }
         }
@@ -1785,7 +1786,16 @@ export async function onRequest(ctx) {
           body: (txt || (voice ? (r.lang === 'fr' ? '🎤 Message vocal' : '🎤 رسالة صوتية') : (r.lang === 'fr' ? '📷 Photo' : '📷 صورة'))).slice(0, 150),
           data: { type: 'msg', conv: c.id },
         })));
-        return json({ ok: true, t, img, voice });
+        return json({ ok: true, id: mid, t, img, voice });
+      }
+      // Supprimer un message vocal que l'on a envoyé (disparaît aussi chez l'autre personne)
+      if (parts[2] === 'messages' && parts[3] && method === 'DELETE') {
+        const m = await db.prepare('SELECT * FROM messages WHERE id = ? AND conv_id = ?').bind(Number(parts[3]), c.id).first();
+        if (!m) return fail('not_found', 404);
+        if (m.sender_id !== me.id) return fail('forbidden', 403);
+        if (!m.voice) return fail('not_voice', 400);
+        await db.prepare('DELETE FROM messages WHERE id = ?').bind(m.id).run();
+        return json({ ok: true });
       }
       // Signaler la personne de cette conversation (arrive dans les signalements de l'administrateur)
       if (parts[2] === 'report' && method === 'POST') {
