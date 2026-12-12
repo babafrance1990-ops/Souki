@@ -1554,6 +1554,39 @@ export async function onRequest(ctx) {
           FROM users u WHERE u.shop IS NOT NULL AND u.shop != '' ORDER BY u.created DESC LIMIT 200`).all();
         return json({ shops: results.map((u) => ({ id: u.id, phone: fmtPhone(u.phone), name: u.name, ads: u.ads, shop: JSON.parse(u.shop) })) });
       }
+      // Statistiques : 14 derniers jours, totaux, contacts (7 jours), catégories et villes
+      if (parts[1] === 'stats' && method === 'GET') {
+        const DAY = 86400000;
+        const since = Math.floor(Date.now() / DAY) * DAY - 13 * DAY; // début du 1er des 14 jours (UTC)
+        const week = Date.now() - 7 * DAY;
+        const perDay = async (sql, bindArr) => {
+          const { results } = await db.prepare(sql).bind(...bindArr).all();
+          const m = new Map(results.map((r) => [r.d, r.n]));
+          return Array.from({ length: 14 }, (_, i) => ({ t: since + i * DAY, n: m.get(Math.floor((since + i * DAY) / DAY)) || 0 }));
+        };
+        const [adsDay, usersDay, msgsDay] = await Promise.all([
+          perDay('SELECT CAST(created / 86400000 AS INTEGER) AS d, COUNT(*) AS n FROM ads WHERE created >= ? GROUP BY d', [since]),
+          perDay('SELECT CAST(created / 86400000 AS INTEGER) AS d, COUNT(*) AS n FROM users WHERE created >= ? GROUP BY d', [since]),
+          perDay('SELECT CAST(t / 86400000 AS INTEGER) AS d, COUNT(*) AS n FROM messages WHERE t >= ? GROUP BY d', [since]),
+        ]);
+        const totals = await db.prepare(`SELECT
+          (SELECT COUNT(*) FROM users) AS users,
+          (SELECT COUNT(*) FROM ads WHERE status = 'online') AS online,
+          (SELECT COUNT(*) FROM ads WHERE status = 'sold') AS sold,
+          (SELECT COUNT(*) FROM users WHERE shop IS NOT NULL AND shop != '') AS shops,
+          (SELECT COUNT(DISTINCT ad_id) FROM reports) AS reported,
+          (SELECT COUNT(DISTINCT user_id) FROM ads WHERE created > ?) AS sellers7,
+          (SELECT COUNT(DISTINCT user_id) FROM messages WHERE t > ?) AS talkers7`).bind(week, week).first();
+        const { results: kinds } = await db.prepare('SELECT kind, COUNT(*) AS n FROM ad_contacts WHERE t > ? GROUP BY kind').bind(week).all();
+        const { results: cats } = await db.prepare("SELECT json_extract(data, '$.cat') AS cat, COUNT(*) AS n FROM ads WHERE status = 'online' GROUP BY cat ORDER BY n DESC LIMIT 10").all();
+        const { results: cities } = await db.prepare("SELECT city, COUNT(*) AS n FROM users WHERE city IS NOT NULL AND city != '' GROUP BY city ORDER BY n DESC LIMIT 8").all();
+        return json({
+          totals,
+          days: adsDay.map((x, i) => ({ t: x.t, ads: x.n, users: usersDay[i].n, msgs: msgsDay[i].n })),
+          contacts: Object.fromEntries(kinds.map((k) => [k.kind, k.n])),
+          cats, cities,
+        });
+      }
       if (parts[1] === 'overview' && method === 'GET') {
         const day = Date.now() - 86400000;
         const c = await db.prepare(`SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM users WHERE created > ?) AS users24,
