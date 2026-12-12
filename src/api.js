@@ -1559,9 +1559,12 @@ export async function onRequest(ctx) {
         const c = await db.prepare(`SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM users WHERE created > ?) AS users24,
           (SELECT COUNT(*) FROM ads WHERE status = 'online') AS online, (SELECT COUNT(*) FROM ads WHERE created > ?) AS ads24,
           (SELECT COUNT(*) FROM messages WHERE t > ?) AS msgs24`).bind(day, day, day).first();
-        const { results: reps } = await db.prepare(`SELECT r.ad_id, COUNT(*) AS n, MAX(r.t) AS last, GROUP_CONCAT(r.reason, ' | ') AS reasons, a.data, a.user_id, u.name, u.phone
-          FROM reports r JOIN ads a ON a.id = r.ad_id JOIN users u ON u.id = a.user_id GROUP BY r.ad_id ORDER BY last DESC LIMIT 100`).all();
-        return json({ counts: c, reports: reps.map((r) => ({ adId: r.ad_id, n: r.n, last: r.last, reasons: (r.reasons || '').replace(/^[ |]+|[ |]+$/g, ''), title: JSON.parse(r.data).title, ownerId: r.user_id, ownerName: r.name, ownerPhone: fmtPhone(r.phone) })) });
+        const { results: reps } = await db.prepare(`SELECT r.ad_id, COUNT(*) AS n, MAX(r.t) AS last, GROUP_CONCAT(r.reason, ' | ') AS reasons, a.data, a.status, a.user_id, u.name, u.phone
+          FROM reports r JOIN ads a ON a.id = r.ad_id JOIN users u ON u.id = a.user_id GROUP BY r.ad_id ORDER BY n DESC, last DESC LIMIT 100`).all();
+        return json({ counts: c, reports: reps.map((r) => {
+          const d = JSON.parse(r.data); // photo : première photo de l'annonce (vignette) ; status : online / sold
+          return { adId: r.ad_id, n: r.n, last: r.last, reasons: (r.reasons || '').replace(/^[ |]+|[ |]+$/g, ''), title: d.title, photo: (d.photos || [])[0] || '', status: r.status || 'online', ownerId: r.user_id, ownerName: r.name, ownerPhone: fmtPhone(r.phone) };
+        }) });
       }
       if (parts[1] === 'users' && !parts[2] && method === 'GET') {
         const q = (url.searchParams.get('q') || '').replace(/\D/g, '');
