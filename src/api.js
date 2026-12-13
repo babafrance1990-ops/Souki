@@ -225,6 +225,7 @@ function shopSlug(name) {
     .replace(/[^a-z0-9؀-ۿ]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
   return base || 'boutique';
 }
+const SHOP_TYPES = ['shop', 'trader', 'agency', 'bourse', 'particulier'];
 async function cleanShop(db, b, prevJson, ownerId) {
   if (!b) return null;
   const prev = prevJson ? JSON.parse(prevJson) : null;
@@ -232,9 +233,13 @@ async function cleanShop(db, b, prevJson, ownerId) {
   const name = s(b.name, 60);
   if (!name) return null;
   const same = prev && prev.name === name;
+  // Type de boutique : shop (محل تجاري), trader (تاجر), agency (وكالة عقارية), bourse (بورصة, véhicules), particulier
+  const prevType = prev ? (prev.type || (prev.agency ? 'agency' : 'shop')) : '';
+  // Sans type envoyé (ancien site, qui ne connaît que la case « agence ») : on garde le type actuel
+  const type = SHOP_TYPES.includes(b.type) ? b.type : (b.agency ? 'agency' : (prevType && prevType !== 'agency' ? prevType : 'shop'));
   const o = { name, city: s(b.city, 40), hood: s(b.hood, 40), market: s(b.market, 100), desc: s(b.desc, 400), addr: s(b.addr, 160), maps: s(b.maps, 300), hours: s(b.hours, 80),
     deliv: !!b.deliv, delivNote: s(b.delivNote, 120), wa: String(b.wa || '').replace(/\D/g, '').slice(-8),
-    agency: !!b.agency, verified: !!(same && prev.verified && !!prev.agency === !!b.agency), slug: same && prev.slug ? prev.slug : '' };
+    type, agency: type === 'agency', verified: !!(same && prev.verified && prevType === type), slug: same && prev.slug ? prev.slug : '' };
   if (!o.slug) {
     const base = shopSlug(name);
     for (let i = 1; i < 50; i++) {
@@ -261,7 +266,7 @@ function cleanF(f) {
 function adShop(shopJson) {
   if (!shopJson) return null;
   const x = JSON.parse(shopJson);
-  return { name: x.name, market: x.market || '', verified: !!x.verified, agency: !!x.agency, slug: x.slug || '' };
+  return { name: x.name, market: x.market || '', verified: !!x.verified, agency: !!x.agency, type: x.type || (x.agency ? 'agency' : 'shop'), slug: x.slug || '' };
 }
 async function syncShopAds(db, userId, name, shopJson) {
   const { results } = await db.prepare('SELECT id, data FROM ads WHERE user_id = ?').bind(userId).all();
