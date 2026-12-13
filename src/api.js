@@ -771,7 +771,7 @@ export async function onRequest(ctx) {
         city: sp.get('city') || '', hood: sp.get('hood') || '', pmin: sp.get('pmin') || '', pmax: sp.get('pmax') || '',
         seller: sp.get('seller') || '', photo: sp.get('photo') === '1', nego: sp.get('nego') === '1', deliv: sp.get('deliv') === '1',
         date: sp.get('date') || '', sort: sp.get('sort') || '', brand: sp.get('brand') || '', yearMin: sp.get('yearMin') || '',
-        deal: sp.get('deal') || '', kind: sp.get('kind') || '',
+        deal: sp.get('deal') || '', kind: sp.get('kind') || '', sub: sp.get('sub') || '',
         fuel: sp.get('fuel') || '', gear: sp.get('gear') || '', kmMax: sp.get('kmMax') || '', cond: sp.get('cond') || '',
         storageMin: sp.get('storageMin') || '', dcond: sp.get('dcond') || '', surfaceMin: sp.get('surfaceMin') || '', roomsMin: sp.get('roomsMin') || '',
         size: sp.get('size') || '', color: sp.get('color') || '',

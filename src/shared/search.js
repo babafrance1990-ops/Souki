@@ -5,6 +5,9 @@ import { CATEGORIES } from './categories';
 import { cityName, NKC, WILAYAS } from './places';
 import { SYN_GROUPS } from './synonyms';
 
+// Champ où chaque catégorie range sa sous-catégorie (même table que l'appli)
+const SUB_KEY = { alim: 'lsub', equip: 'qsub', beaute: 'bsub', auto: 'vkind', multi: 'mtype', phone: 'mtype', menager: 'hitem', maison: 'hsub', mode: 'mosub', fam: 'fsub', anim: 'species', job: 'joffer', serv: 'ssub' };
+
 // Même normalisation que le site : minuscules, sans accents, أ/إ/آ → ا, ة → ه, ى → ي, sans voyelles arabes
 export function norm(s) {
   s = String(s ?? '').toLowerCase();
@@ -218,6 +221,8 @@ export function search(ads, { q = '', cat: sel = null, f = EMPTY_FILTERS }) {
   const r = ads.filter((a) => {
     if (a.status === 'sold' || a.status === 'deleted') return false;
     if (sel && !inCat(a.cat, sel)) return false;
+    // Sous-catégorie choisie dans le parcours (ex. Moto pour Véhicules) : même champ que dans l'annonce
+    if (f.sub && cat && a.cat === cat && SUB_KEY[cat] && a[SUB_KEY[cat]] !== f.sub) return false;
     if (f.city) {
       if (f.city.startsWith('w:')) { if (wilayaOfCity(a.city) !== f.city.slice(2)) return false; }
       else if (a.city !== f.city) return false;
