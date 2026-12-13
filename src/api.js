@@ -49,6 +49,9 @@ async function ensureSchema(db) {
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const fail = (code, status = 400) => json({ error: code }, status);
+// Sous-catégorie obligatoire (mêmes champs que l'appli) : une annonce d'une catégorie qui a une liste doit en avoir une, « Autre » compris
+const SUB_FIELD = { alim: 'lsub', equip: 'qsub', beaute: 'bsub', auto: 'vkind', multi: 'mtype', phone: 'mtype', menager: 'hitem', maison: 'hsub', mode: 'mosub', fam: 'fsub', anim: 'species', job: 'joffer', serv: 'ssub' };
+const subMissing = (ad) => !!SUB_FIELD[ad.cat] && !ad[SUB_FIELD[ad.cat]];
 const uid = (p) => p + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 const fmtPhone = (p) => p.replace(/(\d{2})(?=\d)/g, '$1 ');
 
@@ -1137,6 +1140,7 @@ export async function onRequest(ctx) {
         const b = await readBody(req);
         const ad = b.ad || {};
         if (!ad.title || !ad.cat || typeof ad.price !== 'number') return fail('invalid');
+        if (subMissing(ad)) return fail('sub_required');
         const n = await db.prepare('SELECT COUNT(*) AS n FROM ads WHERE user_id = ? AND created > ?').bind(me.id, Date.now() - 86400000).first();
         if (n && n.n >= 60) return fail('too_many', 429);
         // Numéro non vérifié : 3 annonces en ligne au maximum (l'équipe et les boutiques vérifiées ne sont pas limitées)
@@ -1360,6 +1364,7 @@ export async function onRequest(ctx) {
           await db.prepare('UPDATE users SET verified = 1, verified_by = ? WHERE id = ?').bind('admin:' + me.id, owner.id).run();
           owner.verified = 1;
         }
+        if (subMissing(ad)) return fail('sub_required');
         delete ad.shop;
         const out = await createAd(db, owner, ad, me.id, [me.id]);
         later(alertPush(db, out));
@@ -1530,6 +1535,7 @@ export async function onRequest(ctx) {
           if (pr.status === 'refused') return fail('refused');
           const b = await readBody(req), ad = b.ad || {};
           if (!ad.title || !ad.cat || typeof ad.price !== 'number') return fail('invalid');
+          if (subMissing(ad)) return fail('sub_required');
           let owner = await db.prepare('SELECT * FROM users WHERE phone = ?').bind(pr.phone).first(), pass = '';
           if (owner && owner.blocked) return fail('blocked', 403);
           if (!owner) {
