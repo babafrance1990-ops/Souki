@@ -1143,8 +1143,8 @@ export async function onRequest(ctx) {
         if (subMissing(ad)) return fail('sub_required');
         const n = await db.prepare('SELECT COUNT(*) AS n FROM ads WHERE user_id = ? AND created > ?').bind(me.id, Date.now() - 86400000).first();
         if (n && n.n >= 60) return fail('too_many', 429);
-        // Numéro non vérifié : 3 annonces en ligne au maximum (l'équipe et les boutiques vérifiées ne sont pas limitées)
-        let shopOk = false; try { shopOk = !!(me.shop && JSON.parse(me.shop).verified); } catch (e) { /* ignore */ }
+        // Numéro non vérifié : 3 annonces en ligne au maximum (l'équipe et toute boutique ne sont pas limitées ; la vérification de la boutique reste optionnelle, elle donne le badge)
+        let shopOk = false; try { shopOk = !!(me.shop && JSON.parse(me.shop)); } catch (e) { /* ignore */ }
         if (!me.verified && !shopOk && !isRecruiter(env, me)) {
           const on = await db.prepare("SELECT COUNT(*) AS n FROM ads WHERE user_id = ? AND status = 'online'").bind(me.id).first();
           if (on && on.n >= UNVERIFIED_MAX) return json({ error: 'verify_needed', limit: UNVERIFIED_MAX }, 403);
