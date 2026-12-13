@@ -1341,7 +1341,7 @@ export async function onRequest(ctx) {
         await syncShopAds(db, owner.id, null, shop);
         // le recruteur garde ce commerçant dans sa liste (pour lui ajouter des annonces ensuite)
         if (!boss && !(await db.prepare('SELECT id FROM prospects WHERE owner_id = ? AND (user_id = ? OR phone = ?)').bind(me.id, owner.id, phone).first())) {
-          try { await db.prepare("INSERT INTO prospects (id, owner_id, phone, name, src, status, note, user_id, created, updated) VALUES (?, ?, ?, ?, 'other', 'published', ?, ?, ?, ?)").bind(uid('p'), me.id, phone, owner.name, 'boutique', owner.id, Date.now(), Date.now()).run(); } catch (e) { /* liste non mise à jour */ }
+          try { await db.prepare("INSERT INTO prospects (id, owner_id, phone, name, src, status, note, user_id, created, updated) VALUES (?, ?, ?, ?, 'other', 'new', ?, ?, ?, ?)").bind(uid('p'), me.id, phone, owner.name, 'boutique', owner.id, Date.now(), Date.now()).run(); } catch (e) { /* liste non mise à jour */ }
         }
         await waLog(db, 'boutique ' + (pass ? 'créée avec compte' : 'enregistrée') + ' par l’équipe : …' + phone.slice(-2));
         return json({ ok: true, id: owner.id, phone, name: owner.name, pass, slug: JSON.parse(shop).slug });
