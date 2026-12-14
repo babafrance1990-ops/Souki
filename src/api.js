@@ -762,6 +762,12 @@ export async function onRequest(ctx) {
     }
 
     // ---------- Annonces (lecture publique) ----------
+    // Une annonce seule (ex. ouverte depuis une notification, avant que la liste ne soit rechargée)
+    if (parts[0] === 'ads' && parts[1] && !parts[2] && parts[1] !== 'search' && method === 'GET') {
+      const row = await db.prepare('SELECT a.* FROM ads a JOIN users u ON u.id = a.user_id WHERE a.id = ? AND COALESCE(u.blocked, 0) = 0').bind(parts[1]).first();
+      if (!row) return fail('not_found', 404);
+      return json({ ad: adOut(row) });
+    }
     if (parts[0] === 'ads' && !parts[1] && method === 'GET') {
       const limit = Math.max(1, Math.min(300, +url.searchParams.get('limit') || 300));
       const before = +url.searchParams.get('before') || 9e15;
