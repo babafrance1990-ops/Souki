@@ -165,6 +165,11 @@ function adOut(row) {
   a.id = row.id; a.owner = row.user_id; a.t = row.created; a.status = row.status;
   return a;
 }
+// Logo de la boutique = photo actuelle du compte, lue à chaque affichage (même pour les boutiques enregistrées avant)
+function withLogo(a, avatar) {
+  if (a.shop) a.shop.avatar = avatar || '';
+  return a;
+}
 
 // Stockage des fichiers : Cloudflare R2 (binding "MEDIA") quand il existe, sinon dans la base D1 comme avant.
 // Les adresses restent les mêmes (/api/media/ID, /api/videos/ID) : rien ne change pour les annonces existantes.
@@ -771,16 +776,16 @@ export async function onRequest(ctx) {
     // ---------- Annonces (lecture publique) ----------
     // Une annonce seule (ex. ouverte depuis une notification, avant que la liste ne soit rechargée)
     if (parts[0] === 'ads' && parts[1] && !parts[2] && parts[1] !== 'search' && method === 'GET') {
-      const row = await db.prepare('SELECT a.* FROM ads a JOIN users u ON u.id = a.user_id WHERE a.id = ? AND COALESCE(u.blocked, 0) = 0').bind(parts[1]).first();
+      const row = await db.prepare('SELECT a.*, u.avatar AS uavatar FROM ads a JOIN users u ON u.id = a.user_id WHERE a.id = ? AND COALESCE(u.blocked, 0) = 0').bind(parts[1]).first();
       if (!row) return fail('not_found', 404);
-      return json({ ad: adOut(row) });
+      return json({ ad: withLogo(adOut(row), row.uavatar) });
     }
     if (parts[0] === 'ads' && !parts[1] && method === 'GET') {
       const limit = Math.max(1, Math.min(300, +url.searchParams.get('limit') || 300));
       const before = +url.searchParams.get('before') || 9e15;
-      const { results } = await db.prepare('SELECT a.* FROM ads a JOIN users u ON u.id = a.user_id WHERE COALESCE(u.blocked, 0) = 0 AND a.created < ? ORDER BY a.created DESC LIMIT ?').bind(before, limit + 1).all();
+      const { results } = await db.prepare('SELECT a.*, u.avatar AS uavatar FROM ads a JOIN users u ON u.id = a.user_id WHERE COALESCE(u.blocked, 0) = 0 AND a.created < ? ORDER BY a.created DESC LIMIT ?').bind(before, limit + 1).all();
       const more = results.length > limit;
-      const ads = results.slice(0, limit).map(adOut);
+      const ads = results.slice(0, limit).map((r) => withLogo(adOut(r), r.uavatar));
       try {
         const { results: rv } = await db.prepare('SELECT target_id, AVG(stars) AS avg, COUNT(*) AS n FROM reviews GROUP BY target_id').all();
         const R = {}; for (const r of rv) R[r.target_id] = r;
