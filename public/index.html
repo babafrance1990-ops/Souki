@@ -3076,7 +3076,7 @@ V.post=function(){
      '</div></details>')+
    '</div></form><div class="foot"'+(S.catOpen&&!S.editId?' style="display:none"':'')+'><div class="row" style="gap:10px">'+(false?'<button type="button" class="btn" data-a="pprev" style="height:54px;flex:0 0 auto;padding:0 18px">'+t('prev')+'</button>':'')+
    (st<3?'<button type="button" class="btn primary wide" data-a="pnext" style="height:54px;font-size:17px;flex:1">'+t(st===3?'next':'next')+'</button>'
-        :'<button class="btn primary wide" data-a="publish" style="height:54px;font-size:17px;flex:1"'+(S.busy||(SUBREQ[d.cat]&&!subOK(d))?' disabled':'')+'>'+(S.busy?(S.upProg?t('upPh').replace('{i}',S.upProg.i).replace('{n}',S.upProg.n):t('upSave')):t(MOD?'modSave':S.editId?'saveChanges':'publish'))+'</button>')+'</div></div>';};
+        :'<button class="btn primary wide" data-a="publish" style="height:54px;font-size:17px;flex:1"'+(S.busy||!d.cat||(SUBREQ[d.cat]&&!subOK(d))?' disabled':'')+'>'+(S.busy?(S.upProg?t('upPh').replace('{i}',S.upProg.i).replace('{n}',S.upProg.n):t('upSave')):t(MOD?'modSave':S.editId?'saveChanges':'publish'))+'</button>')+'</div></div>';};
 
 /* Comme l'appli : une seule page, avec le compte des champs obligatoires en haut */
 function reqHead(d){
