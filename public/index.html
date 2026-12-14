@@ -2008,30 +2008,29 @@ function phoneFilters(){
    (any?'<button class="linkbtn" data-a="resetpf" style="color:var(--brand);grid-column:1/-1">'+t('reset')+'</button>':'')+'</div>';}
 
 function phoneFields(d,e,inMulti){
-  function opt(v,l,cur){return '<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+l+'</option>';}
   function err(k,m){return e[k]?'<div class="err">'+t(m)+'</div>':'';}
   function inv(k){return e[k]?' aria-invalid="true"':'';}
   var O=' <span style="font-weight:400;color:var(--muted);font-size:13px">'+t('optional')+'</span>';
   var dt=d.pdtype,acc=dt==='acc';
+  var yn=function(v){return t(v==='yes'?'yesO':'noO');};
   var h=inMulti?'<div class="carbox"><div class="legend">'+t('phInfo')+'</div>':'<div class="carbox"><div class="legend">'+t('phInfo')+'</div><div class="field"><div class="legend" style="font-size:14px">'+t('dtype')+'</div><div class="row" style="flex-wrap:wrap">'+
    DTYPES.map(function(x){return '<button type="button" class="chip" data-a="phtype" data-v="'+x+'" aria-pressed="'+(dt===x)+'">'+t('d_'+x)+'</button>';}).join('')+'</div>'+err('pdtype','errDtype')+'</div>';
   if(!dt)return h+'</div>';
-  var br='<option value="">'+t('choose')+'</option>'+PBRANDS.map(function(b){return opt(b,brandName(b),d.pbrand);}).join('');
-  h+='<div class="two"><div class="field"><label for="fpbrand">'+t('brand')+'</label><select id="fpbrand" class="inp" data-f="pbrand"'+inv('pbrand')+'>'+br+'</select>'+err('pbrand','errBrand')+'</div>'+
-   '<div class="field"><label for="fpmodel">'+t('model')+(acc?O:'')+'</label><input id="fpmodel" class="inp" data-f="pmodel" maxlength="30" value="'+esc(d.pmodel)+'" placeholder="'+t('phModelPh')+'"'+inv('pmodel')+'>'+err('pmodel','errModel')+'</div></div>';
+  /* Même ordre que l'appli : marque, modèle, stockage, mémoire, état, couleur, batterie, double SIM, débloqué, inclus, IMEI */
+  h+=dcards('pbrand',t('brand'),PBRANDS,function(b){return brandName(b);},d.pbrand,'errBrand');
+  h+='<div class="field"><label for="fpmodel">'+t('model')+(acc?O:'')+'</label><input id="fpmodel" class="inp" data-f="pmodel" maxlength="30" value="'+esc(d.pmodel)+'" placeholder="'+t('phModelPh')+'"'+inv('pmodel')+'>'+err('pmodel','errModel')+'</div>';
   if(!acc){
-    var st='<option value="">'+t('choose')+'</option>'+STORAGES.map(function(s){return opt(s,gb(s),d.pstorage);}).join('');
-    var rm='<option value="">'+t('choose')+'</option>'+RAMS.map(function(r){return opt(r,r+' '+U('Go'),d.pram);}).join('');
-    h+='<div class="two"><div class="field"><label for="fpst">'+t('storage')+(needStorage(dt)?'':O)+'</label><select id="fpst" class="inp" data-f="pstorage"'+inv('pstorage')+'>'+st+'</select>'+err('pstorage','errStorage')+'</div>'+
-     '<div class="field"><label for="fpram">'+t('ram')+O+'</label><select id="fpram" class="inp" data-f="pram">'+rm+'</select></div></div>';
+    h+=dcards('pstorage',t('storage')+(needStorage(dt)?'':O),STORAGES.map(String),function(v){return gb(+v);},d.pstorage,'errStorage');
+    h+=dcards('pram',t('ram')+O,RAMS.map(String),function(r){return r+' '+U('Go');},d.pram);
   }
-  var co='<option value="">'+t('choose')+'</option>'+PCONDS.map(function(c){return opt(c,t('pc_'+c),d.pcond);}).join('');
-  h+='<div class="field"><label for="fpcond">'+t('pcond')+'</label><select id="fpcond" class="inp" data-f="pcond"'+inv('pcond')+'>'+co+'</select>'+err('pcond','errCond')+'</div>';
+  h+=dcards('pcond',t('pcond'),PCONDS,function(c){return t('pc_'+c);},d.pcond,'errCond');
   if(!acc){
-    var yn=function(id,key,label){return '<div class="field"><label for="'+id+'">'+label+O+'</label><select id="'+id+'" class="inp" data-f="'+key+'"><option value="">'+t('choose')+'</option>'+opt('yes',t('yesO'),d[key])+opt('no',t('noO'),d[key])+'</select></div>';};
-    h+='<div class="two"><div class="field"><label for="fpcolor">'+t('color')+O+'</label><input id="fpcolor" class="inp" data-f="pcolor" maxlength="20" value="'+esc(d.pcolor)+'" placeholder="'+t('phColorPh')+'"></div>'+
-     (dt==='smart'||dt==='tab'?'<div class="field"><label for="fpbatt">'+t('battery')+O+'</label><input id="fpbatt" class="inp" data-f="pbatt" inputmode="numeric" maxlength="3" value="'+esc(d.pbatt)+'" placeholder="90"></div>':'<div></div>')+'</div>'+
-     (dt!=='tab'?'<div class="two">'+yn('fpdual','pdual',t('dual'))+yn('fpunl','punlock',t('unlocked'))+'</div>':'');
+    h+='<div class="field"><label for="fpcolor">'+t('color')+O+'</label><input id="fpcolor" class="inp" data-f="pcolor" maxlength="20" value="'+esc(d.pcolor)+'" placeholder="'+t('phColorPh')+'"></div>';
+    if(dt==='smart'||dt==='tab')h+='<div class="field"><label for="fpbatt">'+t('battery')+O+'</label><input id="fpbatt" class="inp" data-f="pbatt" inputmode="numeric" maxlength="3" value="'+esc(d.pbatt)+'" placeholder="90"></div>';
+    if(dt!=='tab'){
+      h+=dcards('pdual',t('dual')+O,['yes','no'],yn,d.pdual);
+      h+=dcards('punlock',t('unlocked')+O,['yes','no'],yn,d.punlock);
+    }
   }
   var inc=d.pincl||[];
   h+='<fieldset style="margin:0;padding:0;border:none" class="field"><legend class="legend" style="font-size:14px;margin-bottom:4px">'+t('incl')+O+'</legend><div class="two" style="gap:0 12px">'+
@@ -2210,45 +2209,43 @@ function multiFilters(){
    (any?'<button class="linkbtn" data-a="resetmf" style="color:var(--brand);grid-column:1/-1">'+t('reset')+'</button>':'')+'</div>';}
 
 function multiFields(d,e){
-  function opt(v,l,cur){return '<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+l+'</option>';}
   function err(k,m){return e[k]?'<div class="err">'+t(m)+'</div>':'';}
   function inv(k){return e[k]?' aria-invalid="true"':'';}
   var O=' <span style="font-weight:400;color:var(--muted);font-size:13px">'+t('optional')+'</span>';
-  function sel(id,key,label,options,req){return '<div class="field"><label for="'+id+'">'+label+(req?'':O)+'</label><select id="'+id+'" class="inp" data-f="'+key+'"'+(req?inv(key):'')+'><option value="">'+t('choose')+'</option>'+options+'</select>'+(req?err(key,req):'')+'</div>';}
   function txt(id,key,label,ph,extra){return '<div class="field"><label for="'+id+'">'+label+O+'</label><input id="'+id+'" class="inp" data-f="'+key+'" maxlength="40" value="'+esc(d[key])+'" placeholder="'+ph+'"'+(extra||'')+'></div>';}
   var ty=d.mtype;
+  var yn=function(v){return t(v==='yes'?'yesO':'noO');};
   var h='<div class="carbox"><div class="legend">'+t('mmInfo')+'</div><div class="field"><div class="legend" style="font-size:14px">'+t('mtype')+'</div><div class="row" style="flex-wrap:wrap">'+
    mtypes(d.cat).map(function(x){return '<button type="button" class="chip" data-a="mmtype" data-v="'+x+'" aria-pressed="'+(ty===x)+'">'+t('mt_'+x)+'</button>';}).join('')+'</div>'+err('mtype','errMtype')+'</div>';
   if(!ty)return h+'</div>';
   if(isPhone(ty)){d.pdtype=ty;return h+'</div>'+phoneFields(d,e,true);}
-  var needBrand=ty==='tv'||ty==='console'||isPc(ty),rows=[];
-  var brOpts=MBRANDS[ty].map(function(b){return opt(b,brandName(b),d.mbrand);}).join('');
+  var needBrand=ty==='tv'||ty==='console'||isPc(ty);
+  /* Même ordre et mêmes champs que l'appli */
   if(isAcc(ty))h+=dcards('macc',t('accType')+O,ACCS[ty],function(a){return t('a_'+a);},d.macc,'');
-  if(ty!=='other')rows.push(sel('fmbrand','mbrand',t('brand'),brOpts,needBrand?'errBrand':''));
-  if(ty==='console')rows.push(sel('fmmodel','mmodel',t('consoleModel'),CONSOLES.map(function(c){return opt(c,c==='Autre'?brandName('Autre'):c,d.mmodel);}).join(''),'errModel'));
-  else if(!isAcc(ty))rows.push(txt('fmmodel','mmodel',t('model'),t('modelPh2')));
+  if(ty!=='other'&&MBRANDS[ty])h+=dcards('mbrand',t('brand')+(needBrand?'':O),MBRANDS[ty],function(b){return brandName(b);},d.mbrand,needBrand?'errBrand':'');
+  if(ty==='console')h+=dcards('mmodel',t('consoleModel'),CONSOLES,function(c){return c==='Autre'?brandName('Autre'):c;},d.mmodel,'errModel');
+  else if(!isAcc(ty)&&ty!=='tv')h+='<div class="field"><label for="fmmodel">'+t('model')+O+'</label><input id="fmmodel" class="inp" data-f="mmodel" maxlength="40" value="'+esc(d.mmodel)+'" placeholder="'+t('modelPh2')+'"'+inv('mmodel')+'></div>';
   if(ty==='tv'){
-    rows.push(sel('fmsize','msize',t('tvSize'),TVSIZES.map(function(s){return opt(s,s+(s==='75'?'+':'')+' '+t('inch'),d.msize);}).join('')));
-    rows.push(sel('fmres','mres',t('res'),['hd','fhd','4k'].map(function(r){return opt(r,t('r_'+r),d.mres);}).join('')));
-    rows.push(sel('fmsmart','msmart',t('smartTv'),opt('yes',t('yesO'),d.msmart)+opt('no',t('noO'),d.msmart)));
+    h+=dcards('msize',t('tvSize')+O,TVSIZES,function(s){return s+(s==='75'?'+':'')+' '+t('inch');},d.msize);
+    h+=dcards('mres',t('res')+O,['hd','fhd','4k'],function(r){return t('r_'+r);},d.mres);
+    h+=dcards('msmart',t('smartTv')+O,['yes','no'],yn,d.msmart);
   }
   if(ty==='console'){
-    rows.push(sel('fmpads','mpads',t('pads'),['0','1','2','3','4'].map(function(n){return opt(n,n,d.mpads);}).join('')));
-    rows.push(txt('fmgames','mgames',t('games'),t('gamesPh'),' inputmode="numeric"'));
+    h+=dcards('mpads',t('pads')+O,['0','1','2','3','4'],function(n){return n;},d.mpads);
+    h+=txt('fmgames','mgames',t('games'),t('gamesPh'),' inputmode="numeric"');
   }
   if(isPc(ty)){
-    rows.push(txt('fmcpu','mcpu',t('cpu'),t('cpuPh')));
-    rows.push(sel('fmram','mram',t('ram'),[4,8,16,32,64].map(function(r){return opt(r,r+' '+U('Go'),d.mram);}).join('')));
-    rows.push(sel('fmstorage','mstorage',t('storage'),[128,256,512,1024,2048].map(function(s){return opt(s,gb(s),d.mstorage);}).join('')));
-    rows.push(sel('fmstype','mstype',t('stype'),['ssd','hdd'].map(function(s){return opt(s,t('st_'+s),d.mstype);}).join('')));
-    if(ty==='laptop')rows.push(sel('fmscreen','mscreen',t('screen'),['11','13','14','15','16','17'].map(function(s){return opt(s,s+' '+t('inch'),d.mscreen);}).join('')));
+    h+=txt('fmcpu','mcpu',t('cpu'),t('cpuPh'));
+    h+=dcards('mram',t('ram')+O,['4','8','16','32','64'],function(r){return r+' '+U('Go');},d.mram);
+    h+=dcards('mstorage',t('storage')+O,['128','256','512','1024','2048'],function(s){return gb(+s);},d.mstorage);
+    h+=dcards('mstype',t('stype')+O,['ssd','hdd'],function(s){return t('st_'+s);},d.mstype);
+    if(ty==='laptop')h+=dcards('mscreen',t('screen')+O,['11','13','14','15','16','17'],function(s){return s+' '+t('inch');},d.mscreen);
   }
-  if(isAcc(ty))rows.push(txt('fmcompat','mcompat',t('compat'),t('compatPh')));
-  rows.push(sel('fmcond','mcond',t('pcond'),PCONDS.map(function(c){return opt(c,t('pc_'+c),d.mcond);}).join(''),'errCond'));
-  for(var i=0;i<rows.length;i+=2)h+=rows[i+1]?'<div class="two">'+rows[i]+rows[i+1]+'</div>':rows[i];
+  if(isAcc(ty))h+=txt('fmcompat','mcompat',t('compat'),t('compatPh'));
+  h+=dcards('mcond',t('pcond'),PCONDS,function(c){return t('pc_'+c);},d.mcond,'errCond');
   var inc=d.pincl||[];
   h+='<fieldset style="margin:0;padding:0;border:none" class="field"><legend class="legend" style="font-size:14px;margin-bottom:4px">'+t('incl')+O+'</legend><div class="two" style="gap:0 12px">'+
-   ['box','charger','invoice','warranty'].map(function(q){return '<label class="check" style="font-size:14px"><input type="checkbox" data-incl="'+q+'"'+(inc.indexOf(q)>-1?' checked':'')+'> '+t('i_'+q)+'</label>';}).join('')+'</div></fieldset>';
+   INCL.map(function(q){return '<label class="check" style="font-size:14px"><input type="checkbox" data-incl="'+q+'"'+(inc.indexOf(q)>-1?' checked':'')+'> '+t('i_'+q)+'</label>';}).join('')+'</div></fieldset>';
   return h+'</div>';}
 
 function multiSpecs(m){
