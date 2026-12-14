@@ -4668,7 +4668,7 @@ function autoTitle(d){var c=d.cat;if(!c)return '';
   var br=d.brand||d.vbrand||d.pbrand||d.mbrand||d.hbrand||d.mobrand||'',mo=d.model||d.vmodel||d.pmodel||d.mmodel||'';
   return [l,br,mo].filter(function(z){return String(z).trim();}).join(' ').slice(0,70);}
 /* Sous-catégorie obligatoire pour ces catégories (comme l'appli) */
-var SUBREQ={anim:['species'],job:['joffer'],serv:['ssub','soffer'],mode:['mosub','moitem'],beaute:['bsub','lsub'],maison:['hsub','hitem'],menager:['hitem'],fam:['fsub'],alim:['lsub'],equip:['qsub'],tel:['pdtype'],multi:['mmtype']};
+var SUBREQ={auto:['vkind'],immo:['kind'],covoit:['ctype'],anim:['species'],job:['joffer'],serv:['ssub','soffer'],mode:['mosub','moitem'],beaute:['bsub','lsub'],maison:['hsub','hitem'],menager:['hitem'],fam:['fsub'],alim:['lsub'],equip:['qsub'],tel:['pdtype'],multi:['mmtype']};
 var SUBKEYS=[].concat.apply([],Object.keys(SUBREQ).map(function(c){return SUBREQ[c];}));
 function subOK(d){if(!d||!d.cat)return false;var k=SUBREQ[d.cat];return !k||k.some(function(f){return d[f]!==undefined&&d[f]!==null&&String(d[f])!=='';});}
 function publish(dry,opt){
