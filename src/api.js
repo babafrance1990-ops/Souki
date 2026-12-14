@@ -1699,7 +1699,13 @@ export async function onRequest(ctx) {
         const { results } = await db.prepare(`SELECT u.id, u.phone, u.name, u.created, COALESCE(u.blocked, 0) AS blocked, COALESCE(u.role, '') AS role, COALESCE(u.verified, 0) AS verified, (SELECT COUNT(*) FROM ads a WHERE a.user_id = u.id) AS ads
           FROM users u WHERE ${where} ORDER BY ${SORTS[sort]} LIMIT 51 OFFSET ?`).bind(...['%' + q + '%'].concat(days ? [since] : []), offset).all();
         const more = results.length > 50;
-        return json({ more, users: results.slice(0, 50).map((u) => ({ id: u.id, phone: fmtPhone(u.phone), name: u.name, since: u.created, blocked: !!u.blocked, ads: u.ads, role: u.role || '', verified: !!u.verified })) });
+        // nombre de comptes pour chaque filtre et chaque période (sur la recherche en cours)
+        const cSql = ['COUNT(*) AS n'].concat(Object.keys(FILTERS).map((k) => `SUM(CASE WHEN ${FILTERS[k]} THEN 1 ELSE 0 END) AS ${k}`)).concat([1, 7, 30].map((d) => `SUM(CASE WHEN u.created >= ? THEN 1 ELSE 0 END) AS d${d}`)).join(', ');
+        const cr = await db.prepare(`SELECT ${cSql} FROM users u WHERE u.phone LIKE ?`).bind(...[1, 7, 30].map((d) => Date.now() - d * 86400000), '%' + q + '%').first();
+        const counts = { '': Number(cr.n || 0) };
+        for (const k of Object.keys(FILTERS)) counts[k] = Number(cr[k] || 0);
+        for (const d of [1, 7, 30]) counts['d' + d] = Number(cr['d' + d] || 0);
+        return json({ more, counts, users: results.slice(0, 50).map((u) => ({ id: u.id, phone: fmtPhone(u.phone), name: u.name, since: u.created, blocked: !!u.blocked, ads: u.ads, role: u.role || '', verified: !!u.verified })) });
       }
       const target = parts[1] === 'users' && parts[2] ? await db.prepare('SELECT * FROM users WHERE id = ?').bind(parts[2]).first() : null;
       // L'administrateur supprime un compte (nettoyage) : jamais le sien ni un autre administrateur
