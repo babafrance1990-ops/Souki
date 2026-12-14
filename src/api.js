@@ -1302,6 +1302,17 @@ export async function onRequest(ctx) {
       if (!u) return fail('not_found', 404);
       if (u.id === me.id) return fail('self');
       const b = await readBody(req);
+      // Administrateur, ou recruteur pour son prospect : corriger le nom du compte (saisi par l'agent recruteur)
+      if (parts[2] === 'team-name') {
+        const owner = await db.prepare('SELECT * FROM users WHERE id = ?').bind(u.id).first();
+        if (!isAdmin(env, me) && !(await canTeamPost(db, env, me, owner))) return fail('forbidden', 403);
+        const name = String(b.name || '').trim().slice(0, 30);
+        if (name.length < 2) return fail('name');
+        await db.prepare('UPDATE users SET name = ? WHERE id = ?').bind(name, u.id).run();
+        // le nom du vendeur est recopié sur ses annonces, comme à la modification de son compte
+        await db.prepare('UPDATE ads SET data = json_set(data, \'$.seller\', ?) WHERE user_id = ?').bind(name, u.id).run();
+        return json({ ok: true, name });
+      }
       // Administrateur ou équipe de recrutement : vérifier (coche verte) ou retirer la vérification de la boutique
       if (parts[2] === 'shop-verify') {
         if (!isAdmin(env, me) && !isRecruiter(env, me)) return fail('forbidden', 403);
