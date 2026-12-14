@@ -2106,11 +2106,12 @@ function covoitFields(d,e){
   var h='<div class="carbox"><div class="legend">'+t('tripInfo')+'</div>'+
    '<div data-ck="1">'+dcards('ctype',t('ctype'),['offer','demand'],function(x){return t('ct_'+x);},d.ctype,'errCtype')+'</div>';
   if(!d.ctype)return h+'</div>';
-  h+='<div class="two" data-ck="1"><div class="field"><label for="fcfrom">'+t('cfrom')+'</label><select id="fcfrom" class="inp" data-f="cfrom"'+inv('cfrom')+'><option value="">'+t('choose')+'</option>'+cityOptions(d.cfrom)+'</select>'+err('cfrom','errCfrom')+'</div>'+
-   '<div class="field"><label for="fcto">'+t('cto')+'</label><select id="fcto" class="inp" data-f="cto"'+inv('cto')+'><option value="">'+t('choose')+'</option>'+cityOptions(d.cto)+'</select>'+err('cto','errCto')+'</div></div>'+
-   '<div class="two" data-ck="1"><div class="field"><label for="fcdate">'+t('cdate')+'</label><input id="fcdate" type="date" class="inp" data-f="cdate" min="'+todayStr()+'" value="'+esc(d.cdate)+'"'+inv('cdate')+'>'+err('cdate','errCdate')+'</div>'+
+  var allCities=[];WILAYAS.forEach(function(w){w.cities.forEach(function(c){allCities.push(c[0]);});});
+  function cityLbl(v){var r=v;WILAYAS.forEach(function(w){w.cities.forEach(function(c){if(c[0]===v)r=S.lang==='ar'?c[1]:c[0];});});return r;}
+  h+=dcards('cfrom',t('cfrom'),allCities,cityLbl,d.cfrom,'errCfrom')+dcards('cto',t('cto'),allCities,cityLbl,d.cto,'errCto');
+   '<div class="two"><div class="field"><label for="fcdate">'+t('cdate')+'</label><input id="fcdate" type="date" class="inp" data-f="cdate" min="'+todayStr()+'" value="'+esc(d.cdate)+'"'+inv('cdate')+'>'+err('cdate','errCdate')+'</div>'+
    '<div class="field"><label for="fctime">'+t('ctime')+(d.ctype==='demand'?O:'')+'</label><input id="fctime" type="time" class="inp" data-f="ctime" value="'+esc(d.ctime)+'"'+inv('ctime')+'>'+err('ctime','errCtime')+'</div></div>'+
-   '<div data-ck="1">'+dcards('cseats',t(d.ctype==='demand'?'cseatsD':'cseats'),['1','2','3','4','5','6','7','8'],function(x){return x;},d.cseats,'errCseats')+'</div>'+
+   '<div>'+dcards('cseats',t(d.ctype==='demand'?'cseatsD':'cseats'),['1','2','3','4','5','6','7','8'],function(x){return x;},d.cseats,'errCseats')+'</div>'+
    (d.ctype==='offer'?'<div class="field"><label for="fccar">'+t('ccar')+O+'</label><input id="fccar" class="inp" data-f="ccar" maxlength="40" value="'+esc(d.ccar)+'" placeholder="'+t('ccarPh')+'"></div>':'')+
    '<div class="field"><label for="fcstops">'+t('cstops')+O+'</label><input id="fcstops" class="inp" data-f="cstops" maxlength="60" value="'+esc(d.cstops)+'" placeholder="'+t('cstopsPh')+'"></div>'+
    dcards('cbags',t('cbags'),['s','m','l'],function(x){return t('bg_'+x);},d.cbags)+
