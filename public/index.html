@@ -4661,6 +4661,9 @@ function publish(dry,opt){
   if(!dry&&d.cat&&(!(d.title||'').trim()||d.title===d._autoT))d.title=d._autoT=autoTitle(d);
   if(!dry&&!(d.title||'').trim())e.title=1;
   if(!d.cat)e.cat=1;
+  /* sous-catégorie obligatoire, comme l'appli : sinon la section des sous-catégories s'ouvre avec l'erreur */
+  var SUBREQ={anim:['species'],job:['joffer'],serv:['ssub','soffer'],mode:['mosub','moitem'],beaute:['bsub','lsub'],maison:['hsub','hitem'],menager:['hitem'],fam:['fsub'],alim:['lsub'],equip:['qsub'],tel:['pdtype'],multi:['mmtype']};
+  if(d.cat&&SUBREQ[d.cat]&&!SUBREQ[d.cat].some(function(k){return d[k]!==undefined&&d[k]!==null&&String(d[k])!=='';})){e.cat=1;S.catDetOpen=true;}
   var p=String(d.price).replace(/\s/g,'');var pm=d.punit==='old'?Math.round(+p/10):+p;if(!d.hidep&&(!/^\d+$/.test(p)||pm<=0))e.price=1;if(d.punit!=='old'&&d.punit!=='new')e.punit=1;
   var veh=null;
   if(d.cat==='auto'&&d.vkind!=='car'){
