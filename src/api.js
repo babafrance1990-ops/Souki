@@ -37,7 +37,7 @@ const SCHEMA = [
   // Blocage entre utilisateurs (exigé par Apple) : user_id ne reçoit plus de messages de target_id, et inversement
   `CREATE TABLE IF NOT EXISTS blocks (user_id TEXT NOT NULL, target_id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (user_id, target_id))`,
 ];
-const MIGRATIONS = [`ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`];
+const MIGRATIONS = [`ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`];
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
@@ -331,6 +331,13 @@ async function alertPush(db, ad) {
     const price = ad.hidep || !(ad.price > 0) ? '' : ' — ' + (ad.punit === 'old' ? n(ad.priceOld || ad.price * 10) + (fr ? ' anciennes UM' : ' أوقية قديمة') : n(ad.price) + (fr ? ' MRU' : ' أوقية جديدة'));
     return { title: fr ? '🔔 Nouvelle annonce pour votre alerte' : '🔔 إعلان جديد يطابق تنبيهك', body: (ad.title + price).slice(0, 150), data: { type: 'ad', ad: ad.id } };
   });
+}
+// Cloche : notifier les abonnés de ce vendeur qui ont activé la cloche
+async function followPush(db, ad) {
+  const { results } = await db.prepare('SELECT follower_id FROM follows WHERE target_id = ? AND notify = 1').bind(ad.owner).all();
+  const ids = (results || []).map((r) => r.follower_id).filter((id) => id !== ad.owner);
+  if (!ids.length) return;
+  await pushTo(db, ids, (r) => ({ title: r.lang === 'fr' ? '🔔 Nouvelle annonce d’un vendeur suivi' : '🔔 إعلان جديد من بائع تتابعه', body: String(ad.title || '').slice(0, 150), data: { type: 'ad', ad: ad.id } }));
 }
 async function createAd(db, owner, ad, uploaderId, claim) {
   const id = uid('a');
@@ -837,7 +844,9 @@ export async function onRequest(ctx) {
         shop: u.shop ? Object.assign(JSON.parse(u.shop), { wa: JSON.parse(u.shop).wa || u.phone }) : null, followers: agg.followers || 0, rating: { n: agg.nrev || 0, avg: agg.avg ? Math.round(agg.avg * 10) / 10 : 0 },
         reactive: (agg.asked || 0) >= 3 && (agg.answered || 0) / agg.asked >= 0.8, verified: !!u.verified, following: false, canReview: false, myReview: null };
       if (viewer && viewer.id !== u.id) {
-        out.following = !!(await db.prepare('SELECT 1 AS x FROM follows WHERE follower_id = ? AND target_id = ?').bind(viewer.id, u.id).first());
+        const fl = await db.prepare('SELECT notify FROM follows WHERE follower_id = ? AND target_id = ?').bind(viewer.id, u.id).first();
+        out.following = !!fl;
+        out.followNotify = !!(fl && fl.notify);
         out.canReview = !!(await db.prepare(`SELECT 1 AS x FROM convs c WHERE ((c.buyer_id = ? AND c.seller_id = ?) OR (c.buyer_id = ? AND c.seller_id = ?))
           AND EXISTS (SELECT 1 FROM messages m WHERE m.conv_id = c.id AND m.sender_id = ?)`).bind(viewer.id, u.id, u.id, viewer.id, u.id).first());
         const mr = await db.prepare('SELECT stars, txt FROM reviews WHERE target_id = ? AND author_id = ?').bind(u.id, viewer.id).first();
@@ -1160,6 +1169,7 @@ export async function onRequest(ctx) {
         }
         const created = await createAd(db, me, ad, me.id, [me.id]);
         later(alertPush(db, created)); // notifications des alertes, après la réponse
+        later(followPush(db, created)); // abonnés qui ont activé la cloche
         return json({ ad: created });
       }
       const row = parts[1] ? await db.prepare('SELECT * FROM ads WHERE id = ?').bind(parts[1]).first() : null;
@@ -1271,6 +1281,10 @@ export async function onRequest(ctx) {
       if (!u) return fail('not_found', 404);
       if (u.id === me.id) return fail('self');
       const b = await readBody(req);
+      if (parts[2] === 'notify') {
+        await db.prepare('UPDATE follows SET notify = ? WHERE follower_id = ? AND target_id = ?').bind(b.on ? 1 : 0, me.id, u.id).run();
+        return json({ ok: true });
+      }
       if (parts[2] === 'follow') {
         if (b.on) await db.prepare('INSERT OR IGNORE INTO follows (follower_id, target_id, t) VALUES (?, ?, ?)').bind(me.id, u.id, Date.now()).run();
         else await db.prepare('DELETE FROM follows WHERE follower_id = ? AND target_id = ?').bind(me.id, u.id).run();
