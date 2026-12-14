@@ -1336,7 +1336,7 @@ export async function onRequest(ctx) {
         const sh = u && u.shop ? (() => { try { return JSON.parse(u.shop); } catch (e) { return null; } })() : null;
         return json({ phone, user: u ? { id: u.id, name: u.name, phone: u.phone, verified: !!u.verified, blocked: !!u.blocked, ads: u.ads || 0, since: u.created, shop: sh, avatar: u.avatar || '', city: u.city || '' } : null });
       }
-      // ---------- Équipe : créer la boutique d'un commerçant (admin et recruteurs) ; seul l'admin modifie une boutique existante ----------
+      // ---------- Équipe : créer ou modifier la boutique d'un commerçant (admin et recruteurs ; le recruteur seulement pour ses propres prospects) ----------
       if (parts[1] === 'shop' && method === 'POST') {
         const b = await readBody(req);
         const phone = String(b.phone || '').replace(/\D/g, '').slice(-8), name = String(b.name || '').trim().slice(0, 30);
@@ -1346,7 +1346,7 @@ export async function onRequest(ctx) {
         if (owner && owner.id === me.id) return fail('self');
         if (!boss && owner && isAdmin(env, owner)) return fail('not_yours', 403);
         if (owner && owner.teamok === 0) return fail('team_off', 403);
-        if (!boss && owner && owner.shop) return fail('shop_exists', 409);
+        if (!boss && owner && owner.shop && !(await canTeamPost(db, env, me, owner))) return fail('shop_exists', 409);
         if (!owner) {
           if (!name) return fail('name');
           pass = await newPin();
