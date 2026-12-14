@@ -641,6 +641,7 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 .hone .hcityA{display:none!important}.hdr.hhome .hrow1{display:none!important}.hdr.hhome.hcl .actrow{display:none!important}.hdr.hhome.hcl .hrowA .logo,.hdr.hhome.hcl .hrowA .pill{display:none!important}
 .hdr.hhome .actrow .fbtn:not(.hbtn),.hdr.hhome .actrow .achip{display:none!important}
 @media (min-width:600px){.photos{grid-template-columns:repeat(auto-fill,110px);justify-content:start}#pf .sec{max-width:760px;margin:0 auto;width:100%}}
+.pwrap{position:relative}.pwrap .inp{padding-inline-end:130px}.psuf{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;color:var(--muted);pointer-events:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -3033,7 +3034,7 @@ V.post=function(){
      /* import d'annonce retiré du formulaire (décision du 02/12/2026) */
      '<div id="catf">'+(d.cat==='serv'?servFields(d,e):'')+(d.cat==='covoit'?covoitFields(d,e):'')+(d.cat==='auto'?vehFields(d,e):'')+(d.cat==='immo'?estateFields(d,e):'')+(d.cat==='tel'?phoneFields(d,e):'')+(isMM(d.cat)?multiFields(d,e):'')+(d.cat==='maison'||d.cat==='menager'?homeFields(d,e):'')+(d.cat==='beaute'?beautyFields(d,e):'')+(d.cat==='equip'?equipFields(d,e):'')+(d.cat==='alim'?alimFields(d,e):'')+(d.cat==='mode'?modeFields(d,e):'')+(d.cat==='fam'?famFields(d,e):'')+(d.cat==='job'?jobFields(d,e):'')+(d.cat==='anim'?animFields(d,e):'')+'</div>')+
    step(3,'<div class="field"><label for="fprice">'+(d.cat==='immo'&&d.deal==='rent'?t('rent'):d.cat==='auto'&&d.vkind==='service'?t('priceFrom'):d.cat==='auto'&&d.vkind==='rental'?t('priceDay'):d.cat==='serv'?t('tarif'):d.cat==='fam'&&isFamService(d.fsub)?t('salary'):d.cat==='job'?t(d.joffer==='demand'?'salaryW':'salaryM'):d.cat==='covoit'?t(d.ctype==='demand'?'budgetPlace':'pricePlace'):t('price'))+'</label>'+
-     '<input id="fprice" class="inp" data-f="price" inputmode="numeric" value="'+esc(d.price)+'" placeholder="200000"'+(e.price?' aria-invalid="true"':'')+'>'+(e.price?'<div class="err">'+t('errPrice')+'</div>':'')+
+     '<div class="pwrap"><input id="fprice" class="inp" data-f="price" inputmode="numeric" value="'+esc(d.price)+'" placeholder="200000"'+(e.price?' aria-invalid="true"':'')+'><span class="psuf">'+rt(d.punit==='old'?'puOldS':'puNewS')+'</span></div>'+(e.price?'<div class="err">'+t('errPrice')+'</div>':'')+
      '<div id="phint">'+priceBox(d)+'</div><div id="pwarn">'+priceWarnHTML(d)+'</div>'+
      /* comme l'application : 3 petites pastilles sous le prix (à discuter, livraison, sans prix) */
      '<div class="pchips">'+pchip('nego',rt('pcNego'))+pchip('deliv',rt('pcDeliv'))+pchip('hidep',rt('pcHide'))+'</div>'+
