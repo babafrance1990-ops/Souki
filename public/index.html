@@ -2735,8 +2735,10 @@ function jobFields(d,e){
   var offer=d.joffer==='offer';
   h+=dcards('jcontract',t('ctL')+(offer?'':O),JCT,function(x){return t('ct_'+x);},d.jcontract,offer?'errCt':'');
   h+=dcards('jtime',t('tmL')+O,['full','part'],function(x){return t('tm_'+x);},d.jtime,'');
-  h+='<div class="two">'+sel('fjsc','jsector',t('scL'),JSC,'sc_','errSc')+sel('fjfn','jfunc',t('fnL'),JFN,'fn_','errFn')+'</div>';
-  h+='<div class="two">'+sel('fjex','jexp',offer?t('exReq'):t('exL'),JEX,'ex_','')+sel('fjed','jedu',offer?t('edReq'):t('edL'),JED,'ed_','')+'</div>';
+  h+=dcards('jsector',t('scL'),JSC,function(x){return t('sc_'+x);},d.jsector,'errSc');
+  h+=dcards('jfunc',t('fnL'),JFN,function(x){return t('fn_'+x);},d.jfunc,'errFn');
+  h+=dcards('jexp',offer?t('exReq'):t('exL'),JEX,function(x){return t('ex_'+x);},d.jexp,'');
+  h+=dcards('jedu',offer?t('edReq'):t('edL'),JED,function(x){return t('ed_'+x);},d.jedu,'');
   var ls=d.flangs||[];
   h+='<fieldset style="margin:0;padding:0;border:none" class="field"><legend class="legend" style="font-size:14px;margin-bottom:4px">'+t(offer?'langsReq':'langsL')+O+'</legend><div class="two" style="gap:0 12px">'+
    FLANGS.map(function(q){return '<label class="check" style="font-size:14px"><input type="checkbox" data-flang="'+q+'"'+(ls.indexOf(q)>-1?' checked':'')+'> '+t('l_'+q)+'</label>';}).join('')+'</div></fieldset>';
