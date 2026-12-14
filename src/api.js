@@ -1281,9 +1281,9 @@ export async function onRequest(ctx) {
       if (!u) return fail('not_found', 404);
       if (u.id === me.id) return fail('self');
       const b = await readBody(req);
-      // Administrateur : vérifier (coche verte) ou retirer la vérification de la boutique
+      // Administrateur ou équipe de recrutement : vérifier (coche verte) ou retirer la vérification de la boutique
       if (parts[2] === 'shop-verify') {
-        if (!isAdmin(env, me)) return fail('forbidden', 403);
+        if (!isAdmin(env, me) && !isRecruiter(env, me)) return fail('forbidden', 403);
         const row = await db.prepare('SELECT shop FROM users WHERE id = ?').bind(u.id).first();
         const sh = row && row.shop ? JSON.parse(row.shop) : null;
         if (!sh) return fail('no_shop', 404);
