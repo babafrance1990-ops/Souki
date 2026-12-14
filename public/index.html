@@ -1926,6 +1926,7 @@ function estateFields(d,e){
    '<div class="field"><div class="legend" style="font-size:14px">'+t('kind')+'</div><div class="row" style="flex-wrap:wrap">'+chips('rekind',kindsFor(d.deal),d.kind,function(v){return t('k2_'+v);})+'</div>'+err('kind','errKind')+'</div>';
   if(!d.deal||!d.kind)return h+'</div>';
   var k=d.kind,rent=d.deal==='rent',extra=[];
+  function NUMS(from,max){var a=[];for(var i=from;i<=max;i++)a.push(String(i));return a;}
   var nums=function(key,from,max,cur){var s='<option value="">'+t('choose')+'</option>';for(var i=from;i<=max;i++)s+=opt(String(i),i===max?i+'+':String(i),cur);return s;};
   function sel(id,key,label,options){return '<div class="field"><label for="'+id+'">'+label+O+'</label><select id="'+id+'" class="inp" data-f="'+key+'"><option value="">'+t('choose')+'</option>'+options+'</select></div>';}
   if(k==='land'){
@@ -1939,29 +1940,28 @@ function estateFields(d,e){
   if(k==='land'){
     h+='<div class="two"><div class="field"><label for="filot">'+t('ilot')+O+'</label><input id="filot" class="inp" data-f="ilot" maxlength="10" value="'+esc(d.ilot)+'" placeholder="'+t('ilotPh')+'"></div>'+
      '<div class="field"><label for="flot">'+t('lotN')+O+'</label><input id="flot" class="inp" data-f="lot" maxlength="10" value="'+esc(d.lot)+'" placeholder="'+t('lotPh')+'"></div></div>';
-    extra.push(sel('fbuilt','built',t('built'),['bare','built'].map(function(p){return opt(p,t('bt_'+p),d.built);}).join('')));
-    extra.push(sel('fservic','servic',t('servic'),opt('yes',t('yesO'),d.servic)+opt('no',t('noO'),d.servic)));
+    extra.push(dcards('built',t('built'),['bare','built'],function(p){return t('bt_'+p);},d.built,''));
+    extra.push(dcards('servic',t('servic'),['yes','no'],function(x){return x==='yes'?t('yesO'):t('noO');},d.servic,''));
   }
   if(hasRooms(k)){
-    h+='<div class="two"><div class="field"><label for="frooms">'+t('rooms')+'</label><select id="frooms" class="inp" data-f="rooms"'+inv('rooms')+'>'+nums('rooms',1,8,d.rooms)+'</select>'+err('rooms','errRooms')+'</div>'+
-     '<div class="field"><label for="fsalons">'+t('salons')+O+'</label><select id="fsalons" class="inp" data-f="salons">'+nums('salons',0,4,d.salons)+'</select></div></div>';
-    extra.push('<div class="field"><label for="fbaths">'+t('baths')+O+'</label><select id="fbaths" class="inp" data-f="baths">'+nums('baths',0,5,d.baths)+'</select></div>');
+    h+=dcards('rooms',t('rooms'),NUMS(1,8),function(v){return v==='8'?'8+':v;},d.rooms,'errRooms')+dcards('salons',t('salons')+O,NUMS(0,4),function(v){return v==='4'?'4+':v;},d.salons,'');
+    extra.push(dcards('baths',t('baths')+O,NUMS(0,5),function(v){return v==='5'?'5+':v;},d.baths,''));
   }
-  if(k==='apt'||k==='office')extra.push(sel('ffloor','floor',t('floor'),opt('0',t('rdc'),d.floor)+['1','2','3','4'].map(function(n){return opt(n,n,d.floor);}).join('')+opt('5','5+',d.floor)));
-  if(hasLevels(k))extra.push(sel('flevels','levels',t('levels'),['0','1','2'].map(function(n){return opt(n,t('lv_'+n),d.levels);}).join('')));
-  if(hasPlace(k))extra.push(sel('fplace','place',t('place'),['road','market','street'].map(function(p){return opt(p,t('pl_'+p),d.place);}).join('')));
-  if(rent&&hasRooms(k))extra.push(sel('ffurn','furnished',t('furnished'),opt('yes',t('yesO'),d.furnished)+opt('no',t('noO'),d.furnished)));
+  if(k==='apt'||k==='office')extra.push(dcards('floor',t('floor'),['0','1','2','3','4','5'],function(v){return v==='0'?t('rdc'):v==='5'?'5+':v;},d.floor,''));
+  if(hasLevels(k))extra.push(dcards('levels',t('levels'),['0','1','2'],function(n){return t('lv_'+n);},d.levels,''));
+  if(hasPlace(k))extra.push(dcards('place',t('place'),['road','market','street'],function(p){return t('pl_'+p);},d.place,''));
+  if(rent&&hasRooms(k))extra.push(dcards('furnished',t('furnished'),['yes','no'],function(x){return x==='yes'?t('yesO'):t('noO');},d.furnished,''));
   if(rent){
-    extra.push(sel('favance','avance',t('avance'),opt('0',t('av_0'),d.avance)+['1','2','3','4','6','12'].map(function(n){return opt(n,tc('av_n',n),d.avance);}).join('')));
-    extra.push(sel('fcaution','caution',t('caution'),opt('0',t('ca_0'),d.caution)+['1','2','3'].map(function(n){return opt(n,tc('av_n',n),d.caution);}).join('')));
-    extra.push(sel('fdur','dur',t('durLbl'),['year','month','short'].map(function(x){return opt(x,t('du_'+x),d.dur);}).join('')));
+    extra.push(dcards('avance',t('avance'),['0','1','2','3','4','6','12'],function(n){return n==='0'?t('av_0'):tc('av_n',n);},d.avance,''));
+    extra.push(dcards('caution',t('caution'),['0','1','2','3'],function(n){return n==='0'?t('ca_0'):tc('av_n',n);},d.caution,''));
+    extra.push(dcards('dur',t('durLbl'),['year','month','short'],function(x){return t('du_'+x);},d.dur,''));
   }
-  if(!rent)extra.push(sel('fpapers','papers',t('papers'),['titre','permis','attrib','acte','autre','none'].map(function(p){return opt(p,t('p_'+p),d.papers);}).join('')));
-  for(var i=0;i<extra.length;i+=2)h+=extra[i+1]?'<div class="two">'+extra[i]+extra[i+1]+'</div>':extra[i];
+  if(!rent)extra.push(dcards('papers',t('papers'),['titre','permis','attrib','acte','autre','none'],function(p){return t('p_'+p);},d.papers,''));
+  for(var i=0;i<extra.length;i++)h+=extra[i];
   var g=d.geo;h+='<div class="field"><div class="legend" style="font-size:14px">'+svg(I.pin,16)+' '+t('geoLbl')+O+'</div>'+(g&&isFinite(+g.lat)?'<div class="row" style="gap:10px;flex-wrap:wrap"><span style="font-weight:700;color:var(--brand)">'+svg(I.check,16,2.5)+' '+t('geoOk')+(g.acc?' (± '+num(g.acc)+' '+U('m')+')':'')+'</span><a class="linkbtn" target="_blank" rel="noopener" href="'+mapUrl(g)+'">'+t('mapSee')+'</a><button type="button" class="linkbtn" data-a="regeodel">'+t('geoDel')+'</button></div>'
      :'<div class="meta">'+t('geoHelp')+'</div><button type="button" class="btn" data-a="regeo"'+(S.geoBusy?' disabled':'')+'>'+svg(I.pin,18)+(S.geoBusy?t('geoBusy'):t('geoBtn'))+'</button>')+'</div>';
   h+='<div class="field"><div class="legend" style="font-size:14px">'+t('pubLbl')+'</div><div class="row" style="flex-wrap:wrap">'+chips('repub',['owner','agent'],d.pub,function(v){return t('pub_'+v);})+'</div>'+err('pub','errPub')+'</div>';
-  if(d.pub==='agent')h+=sel('fcomm','comm',t('commLbl'),(rent?['none','half','one','nego']:['none','p1','p2','p3','nego']).map(function(c){return opt(c,t('cm_'+c),d.comm);}).join(''));
+  if(d.pub==='agent')h+=dcards('comm',t('commLbl'),rent?['none','half','one','nego']:['none','p1','p2','p3','nego'],function(c){return t('cm_'+c);},d.comm,'');
   var eq=d.eq||[];
   function boxes(title,list){return list.length?'<fieldset style="margin:0;padding:0;border:none" class="field"><legend class="legend" style="font-size:14px;margin-bottom:4px">'+title+O+'</legend><div class="two" style="gap:0 12px">'+
     list.map(function(q){return '<label class="check" style="font-size:14px"><input type="checkbox" data-eq="'+q+'"'+(eq.indexOf(q)>-1?' checked':'')+'> '+t('e_'+q)+'</label>';}).join('')+'</div></fieldset>':'';}
