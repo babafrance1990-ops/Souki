@@ -2385,22 +2385,28 @@ function modeFields(d,e){
   function sel(id,key,label,options,req){return '<div class="field"><label for="'+id+'">'+label+(req?'':O)+'</label><select id="'+id+'" class="inp" data-f="'+key+'"'+(req?inv(key):'')+'><option value="">'+t('choose')+'</option>'+options+'</select>'+(req?err(key,req):'')+'</div>';}
   function txt(id,key,label,ph,extra){return '<div class="field"><label for="'+id+'">'+label+O+'</label><input id="'+id+'" class="inp" data-f="'+key+'" maxlength="40" value="'+esc(d[key])+'" placeholder="'+ph+'"'+(extra||'')+'></div>';}
   var sb=d.mosub;
+  var mk=moKind(sb);
   var h='<div class="carbox"><div class="legend">'+t('homeInfo')+'</div><div class="field"><div class="legend" style="font-size:14px">'+t('hsub')+'</div><div class="row" style="flex-wrap:wrap">'+
    MOSUBS.map(function(x){return '<button type="button" class="chip" data-a="mosub" data-v="'+x+'" aria-pressed="'+(sb===x)+'">'+t('ms_'+x)+'</button>';}).join('')+'</div>'+err('mosub','errHsub')+'</div>';
   if(!sb)return h+'</div>';
-  var rows=[];
-  h+=dcards('moitem',t('hitem'),MOITEMS[sb],function(x){return t('mi_'+x);},d.moitem,'errHitem');
-  var mk=moKind(sb);
-  if(MO_PUBSUBS.indexOf(sb)>-1)rows.push(sel('fmopub','mopub',t('mpub'),MOPUB.map(function(x){return opt(x,t('pu_'+x),d.mopub);}).join('')));
-  if(mk==='cloth')rows.push(sel('fmosize','mosize',t('csize'),CSIZES.map(function(x){return opt(x,x==='unique'?t('sz_unique'):x,d.mosize);}).join('')));
-  if(mk==='shoe'){var ps='';for(var z=20;z<=46;z++)ps+=opt(String(z),String(z),d.mosize);rows.push(sel('fmosize','mosize',t('shoeSize'),ps));}
-  if(mk==='cloth')rows.push(txt('fmofabric','mofabric',t('fabric'),t('fabricPh')));
-  if(sb==='jewelry'){rows.push(sel('fmometal','mometal',t('metal'),['or','argent','plaque','fantaisie'].map(function(x){return opt(x,t('me_'+x),d.mometal);}).join('')));
-    rows.push(txt('fmoweight','moweight',t('weight'),'10',' inputmode="numeric"'));}
-  if(mk==='shoe'||sb==='watches'||sb==='bags'||sb==='clothesF'||sb==='clothesM'||sb==='glasses'||sb==='perfume')rows.push(txt('fmobrand','mobrand',t('brand'),t('mbrandPh')));
-  rows.push(txt('fmocolor','mocolor',t('color'),t('phColorPh')));
-  rows.push(sel('fmocond','mocond',t('cond'),CONDS.map(function(c){return opt(c,t('c_'+c),d.mocond);}).join(''),'errCond'));
-  for(var i=0;i<rows.length;i+=2)h+=rows[i+1]?'<div class="two">'+rows[i]+rows[i+1]+'</div>':rows[i];
+  /* Même ordre que l'appli : article, publication, taille, matière, or/poids, marque, couleur, état ; boutons pour les listes */
+  var items=[];
+  var F=function(x){items.push({h:x,full:true});}, P=function(x){items.push({h:x,full:false});};
+  F(dcards('moitem',t('hitem'),MOITEMS[sb],function(x){return t('mi_'+x);},d.moitem,'errHitem'));
+  if(MO_PUBSUBS.indexOf(sb)>-1)F(dcards('mopub',t('mpub'),MOPUB,function(x){return t('pu_'+x);},d.mopub,''));
+  if(mk==='cloth')F(dcards('mosize',t('csize'),CSIZES,function(x){return x==='unique'?t('sz_unique'):x;},d.mosize,''));
+  if(mk==='cloth')P(txt('fmofabric','mofabric',t('fabric'),t('fabricPh')));
+  if(mk==='shoe'){var ps=[];for(var z=20;z<=46;z++)ps.push(String(z));F(dcards('mosize',t('shoeSize'),ps,function(x){return x;},d.mosize,''));}
+  if(sb==='jewelry'){F(dcards('mometal',t('metal'),['or','argent','plaque','fantaisie'],function(x){return t('me_'+x);},d.mometal,''));
+    P(txt('fmoweight','moweight',t('weight'),'10',' inputmode="numeric"'));}
+  if(mk==='shoe'||sb==='watches'||sb==='bags'||sb==='clothesF'||sb==='clothesM'||sb==='glasses'||sb==='perfume')P(txt('fmobrand','mobrand',t('brand'),t('mbrandPh')));
+  P(txt('fmocolor','mocolor',t('color'),t('phColorPh')));
+  F(dcards('mocond',t('cond'),CONDS,function(c){return t('c_'+c);},d.mocond,'errCond'));
+  var i=0;
+  while(i<items.length){
+    if(!items[i].full&&items[i+1]&&!items[i+1].full){h+='<div class="two">'+items[i].h+items[i+1].h+'</div>';i+=2;}
+    else{h+=items[i].h;i+=1;}
+  }
   if(sb==='tradF'||sb==='tradM'||sb==='jewelry'||sb==='bags'||sb==='perfume')h+='<label class="check"><input type="checkbox" data-f="mohand"'+(d.mohand?' checked':'')+'> '+t('handmade')+'</label>';
   return h+'</div>';}
 
