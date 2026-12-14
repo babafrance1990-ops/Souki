@@ -1348,7 +1348,8 @@ export async function onRequest(ctx) {
       if (parts[1] === 'lookup' && method === 'GET') {
         const phone = String(url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-8);
         if (!/^[234]\d{7}$/.test(phone)) return fail('phone');
-        const u = await db.prepare("SELECT id, name, phone, verified, blocked, created, (SELECT COUNT(*) FROM ads a WHERE a.user_id = users.id) AS ads FROM users WHERE phone = ?").bind(phone).first();
+        // shop, avatar et city sont nécessaires pour pré-remplir le formulaire de modification
+        const u = await db.prepare("SELECT id, name, phone, verified, blocked, created, shop, avatar, city, (SELECT COUNT(*) FROM ads a WHERE a.user_id = users.id) AS ads FROM users WHERE phone = ?").bind(phone).first();
         const sh = u && u.shop ? (() => { try { return JSON.parse(u.shop); } catch (e) { return null; } })() : null;
         return json({ phone, user: u ? { id: u.id, name: u.name, phone: u.phone, verified: !!u.verified, blocked: !!u.blocked, ads: u.ads || 0, since: u.created, shop: sh, avatar: u.avatar || '', city: u.city || '' } : null });
       }
