@@ -844,6 +844,8 @@ export async function onRequest(ctx) {
         if (mr) out.myReview = { stars: mr.stars, txt: mr.txt || '' };
         out.teamok = u.teamok !== 0;
         if (await canTeamPost(db, env, viewer, u)) { out.teamPost = true; out.phone = u.phone; }
+        // admin ou recruteur : numéro seulement pour un compte SANS boutique, pour lui en créer une
+        else if (!u.shop && viewer && u.id !== viewer.id && isRecruiter(env, viewer)) { out.shopOk = true; out.phone = u.phone; }
       }
       return json({ user: out });
     }
