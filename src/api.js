@@ -263,14 +263,16 @@ function cleanF(f) {
   }
   return Object.keys(o).length ? o : null;
 }
-function adShop(shopJson) {
+// Le logo de la boutique = la photo du compte (avatar) : il voyage avec la boutique dans chaque annonce
+function adShop(shopJson, avatar) {
   if (!shopJson) return null;
   const x = JSON.parse(shopJson);
-  return { name: x.name, market: x.market || '', verified: !!x.verified, agency: !!x.agency, type: x.type || (x.agency ? 'agency' : 'shop'), slug: x.slug || '' };
+  return { name: x.name, market: x.market || '', verified: !!x.verified, agency: !!x.agency, type: x.type || (x.agency ? 'agency' : 'shop'), slug: x.slug || '', avatar: avatar || '' };
 }
 async function syncShopAds(db, userId, name, shopJson) {
   const { results } = await db.prepare('SELECT id, data FROM ads WHERE user_id = ?').bind(userId).all();
-  const sh = adShop(shopJson);
+  const who = await db.prepare('SELECT avatar FROM users WHERE id = ?').bind(userId).first();
+  const sh = adShop(shopJson, who && who.avatar);
   const st = results.map((r) => { const a = JSON.parse(r.data); if (name) a.seller = name; if (sh) a.shop = sh; else delete a.shop; return db.prepare('UPDATE ads SET data = ? WHERE id = ?').bind(JSON.stringify(a), r.id); });
   if (st.length) await db.batch(st);
 }
@@ -364,7 +366,7 @@ async function createAd(db, owner, ad, uploaderId, claim) {
   delete ad.id; delete ad.owner; delete ad.t; delete ad.status; delete ad.sample; delete ad.photosSaved;
   if (ad._d) delete ad._d._rid;
   ad.seller = owner.name; ad.phone = fmtPhone(owner.phone);
-  if (owner.shop) ad.shop = adShop(owner.shop); else delete ad.shop;
+  if (owner.shop) ad.shop = adShop(owner.shop, owner.avatar); else delete ad.shop;
   const created = Date.now();
   await db.prepare('INSERT INTO ads (id, user_id, data, status, created) VALUES (?, ?, ?, ?, ?)').bind(id, owner.id, JSON.stringify(ad), 'online', created).run();
   const out = adOut({ id, user_id: owner.id, data: JSON.stringify(ad), status: 'online', created });
@@ -1145,7 +1147,8 @@ export async function onRequest(ctx) {
         }
         if (b.teamok !== undefined) await db.prepare('UPDATE users SET teamok = ? WHERE id = ?').bind(b.teamok ? 1 : 0, me.id).run();
         await db.prepare('UPDATE users SET name = ?, city = ?, shop = ?, favs = ? WHERE id = ?').bind(name, city, shop, favs, me.id).run();
-        if (name !== me.name || shop !== me.shop) {
+        // Une sauvegarde de boutique (ou une nouvelle photo) recopie aussi le logo dans les annonces
+        if (name !== me.name || shop !== me.shop || b.avatar !== undefined || b.shop !== undefined) {
           await syncShopAds(db, me.id, name, shop);
         }
         const u = await db.prepare('SELECT * FROM users WHERE id = ?').bind(me.id).first();
@@ -1240,7 +1243,7 @@ export async function onRequest(ctx) {
         delete ad.modNote;
         // le nom, le numéro et la boutique restent toujours ceux du vendeur
         ad.seller = owner.name; ad.phone = fmtPhone(owner.phone);
-        if (owner.shop) ad.shop = adShop(owner.shop); else delete ad.shop;
+        if (owner.shop) ad.shop = adShop(owner.shop, owner.avatar); else delete ad.shop;
         if (mod && before.contacts) ad.contacts = before.contacts;
         ad.edited = Date.now();
         if (mod) ad.modAt = ad.edited;
