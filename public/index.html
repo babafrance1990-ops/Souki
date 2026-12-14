@@ -644,6 +644,7 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 .pwrap{position:relative}.pwrap .inp{padding-inline-end:130px}.psuf{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;color:var(--muted);pointer-events:none;white-space:nowrap}
 .reqline{font-weight:800;font-size:14px;padding:2px 2px 0}.reqline.miss{color:var(--danger)}.reqline.ok{color:var(--brand)}
 .hdr.hhome{position:sticky!important;top:0}
+.catovf{padding:12px 16px;border-top:1px solid var(--line);background:var(--surface)}#catsubov{display:flex;flex-direction:column;gap:12px;margin-top:14px}
 </style>
 </head>
 <body>
@@ -2982,7 +2983,7 @@ function similarHTML(a){var all=(typeof allAds==='function'?allAds():[])||[];
 
 V.post=function(){
   var d=S.draft,e=S.errs;
-  var subWrap=!!MAIN_PICK[d.cat]; /* sous-catégories repliées derrière un bouton, comme l'appli */
+  var subWrap=false; /* les sous-catégories se choisissent dans la fenêtre catégorie */
   if(d.punit!=='old')d.punit='new'; /* comme l'appli : prix toujours en nouvelles ouguiyas (sauf annonce déjà en anciennes) */
   var O=' <span style="font-weight:400;color:var(--muted);font-size:13px">'+t('optional')+'</span>';
   var ph=d.photos.map(function(p,i){return '<div class="pslot"><img alt="" src="'+p+'"><button data-a="rmph" data-i="'+i+'" aria-label="'+t('del')+'">×</button></div>';}).join('');
@@ -3031,7 +3032,7 @@ V.post=function(){
        :'<div class="cattiles" role="group" aria-label="'+t('cat')+'">'+GROUPS.map(function(g){var on=g.cats.indexOf(d.cat)>-1;return '<button type="button" class="ctile" data-a="postgrp" data-v="'+g.id+'" aria-pressed="'+on+'"><span class="ic art">'+grpArt(g,56)+'</span><span>'+g[S.lang]+'</span></button>';}).join('')+'</div>';
      var fieldBtn=cc?'<button type="button" class="catfield on" data-a="catopen"><span class="ic art">'+artSvg(cc.id,44)+'</span><span class="cfn"><small>'+t('cat')+'</small><b>'+cc[S.lang]+'</b></span><span class="cfch">'+t('catChg')+'</span></button>'
        :'<button type="button" class="catfield'+(e.cat?' bad':'')+'" data-a="catopen"><span class="cfplus">'+svg('<path d="M12 5v14M5 12h14"/>',24,2.4)+'</span><span class="cfn"><b>'+t('catPick')+'</b><small>'+t('catPickS')+'</small></span></button>';
-     var ov=S.catOpen&&!S.editId?'<div class="catov" role="dialog" aria-label="'+t('catPick')+'"><div class="catovh"><button type="button" class="iconbtn" data-a="catclose" aria-label="'+t('close')+'">'+svg('<path d="M18 6 6 18M6 6l12 12"/>',24,2)+'</button><b>'+t('catPick')+'</b><span style="width:40px"></span></div><div class="catovb">'+grid+'</div></div>':'';
+     var ov=S.catOpen&&!S.editId?'<div class="catov" role="dialog" aria-label="'+t('catPick')+'"><div class="catovh"><button type="button" class="iconbtn" data-a="catclose" aria-label="'+t('close')+'">'+svg('<path d="M18 6 6 18M6 6l12 12"/>',24,2)+'</button><b>'+t('catPick')+'</b><span style="width:40px"></span></div><div class="catovb">'+grid+'<div id="catsubov"></div></div><div class="catovf"><button type="button" class="btn primary wide" data-a="catvalid"'+(subOK(d)?'':' disabled')+'>'+(S.lang==='ar'?'تم':'Valider')+'</button></div></div>':'';
      return '<div class="field">'+(S.editId?grid:fieldBtn)+(d.cat||S.editId?'':'<div id="catsug">'+catSugHTML()+'</div>')+(e.cat?'<div class="err">'+t('errCat')+'</div>':'')+'</div>'+ov;
    })()+
      /* import d'annonce retiré du formulaire (décision du 02/12/2026) */
@@ -4109,6 +4110,15 @@ function go(s){S.adView=null;S.hcol=false;S.chatOpts=false;S.chatAsk=null;if(s==
 var MAIN_PICK={alim:'[data-k="lsub"]',equip:'[data-k="qsub"]',beaute:'[data-k="bsub"]',serv:'[data-k="ssub"],[data-k="soffer"]',covoit:'[data-ck]',auto:'[data-a="vkind"]',immo:'[data-a="redeal"],[data-a="rekind"]',multi:'[data-a="mmtype"]',phone:'[data-a="mmtype"]',menager:'[data-k="hitem"],[data-k="hsmall"]',tel:'[data-k="pdtype"],[data-a="pdtype"]',maison:'[data-a="hsub"],[data-k="hitem"]',mode:'[data-a="mosub"],[data-k="moitem"]',fam:'[data-k="fsub"],[data-a="fsub"]',job:'[data-k="joffer"]',anim:'[data-a="species"],[data-k="species"]'};
 function splitPostForm(){
   var cf=app.querySelector('#catf'),cm=app.querySelector('#catmore');if(!cf||!cm||!S.draft)return;
+  if(SUBREQ[S.draft.cat]&&MAIN_PICK[S.draft.cat]){
+    var mk=MAIN_PICK[S.draft.cat],mains=[];
+    Array.prototype.slice.call(cf.children).forEach(function(r){
+      var list=r.classList.contains('carbox')?Array.prototype.slice.call(r.children):[r];
+      list.forEach(function(x){if(!x.classList.contains('legend')&&(x.matches(mk)||x.querySelector(mk)))mains.push(x);});});
+    var ovb=app.querySelector('#catsubov');
+    if(ovb&&S.catOpen){ovb.innerHTML='';mains.forEach(function(x){ovb.appendChild(x.cloneNode(true));});}
+    mains.forEach(function(x){x.remove();});
+  }
   var keep=MAIN_PICK[S.draft.cat]||'__none__',moved=[],legend='';
   function rows(box){return Array.prototype.slice.call(box.children);}
   rows(cf).forEach(function(r){
@@ -4304,9 +4314,10 @@ app.addEventListener('click',function(e){
    case 'admverify':api('POST','admin/users/'+encodeURIComponent(el.getAttribute('data-id'))+'/shopverify',{verified:el.getAttribute('data-v')==='1'}).then(function(){return Promise.all([loadAdmin(),loadAds()]);}).then(function(){render(true);}).catch(function(){toast(t('netErr'));});break;
    case 'resetrf':S.rf={mode:S.rf.mode||'',kind:'',roomsMin:'',pmin:'',pmax:'',hoods:[]};render(true);break;
    case 'remode':S.rf.mode=el.getAttribute('data-v');S.rf.pmin='';S.rf.pmax='';if(S.rf.kind&&kindsFor(S.rf.mode).indexOf(S.rf.kind)<0)S.rf.kind='';render(true);break;
-   case 'postcat':S.draft.cat=el.getAttribute('data-v');delete S.errs.cat;S.catOpen=false;render(true);setTimeout(function(){var cf=app.querySelector('#catf');if(cf&&cf.firstChild)cf.scrollIntoView({block:'start',behavior:'smooth'});},60);break;
+   case 'postcat':S.draft.cat=el.getAttribute('data-v');delete S.errs.cat;SUBKEYS.forEach(function(k){if(S.draft[k]!=null)S.draft[k]='';});S.catOpen=!SUBREQ[S.draft.cat];render(true);setTimeout(function(){var cf=app.querySelector('#catf');if(cf&&cf.firstChild)cf.scrollIntoView({block:'start',behavior:'smooth'});},60);break;
+   case 'catvalid':if(subOK(S.draft)){S.catOpen=false;render(true);}break;
    case 'catopen':S.catOpen=true;S.catGrp='';render(true);break;
-   case 'postgrp':var pg=grpById(el.getAttribute('data-v'));if(pg&&pg.cats.length===1){S.draft.cat=pg.cats[0];delete S.errs.cat;S.catOpen=false;S.catGrp='';render(true);setTimeout(function(){var cf=app.querySelector('#catf');if(cf&&cf.firstChild)cf.scrollIntoView({block:'start',behavior:'smooth'});},60);}else{S.catGrp=pg?pg.id:'';render(true);}break;
+   case 'postgrp':var pg=grpById(el.getAttribute('data-v'));if(pg&&pg.cats.length===1){S.draft.cat=pg.cats[0];delete S.errs.cat;SUBKEYS.forEach(function(k){if(S.draft[k]!=null)S.draft[k]='';});S.catOpen=!SUBREQ[S.draft.cat];S.catGrp='';render(true);setTimeout(function(){var cf=app.querySelector('#catf');if(cf&&cf.firstChild)cf.scrollIntoView({block:'start',behavior:'smooth'});},60);}else{S.catGrp=pg?pg.id:'';render(true);}break;
    case 'catsug':var cs=S.catSug;if(cs){S.draft.cat=cs.cat;delete S.errs.cat;S.catSug=null;render(true);}break;
    case 'catclose':S.catOpen=false;render(true);break;
    case 'phtype':S.draft.pdtype=el.getAttribute('data-v');delete S.errs.pdtype;render(true);break;
@@ -4656,15 +4667,17 @@ function autoTitle(d){var c=d.cat;if(!c)return '';
   var k=TYPE_KEY[c],v=k&&d[k],l=v?typeLabel(c,v):'';if(!l||/^[a-z]+_/i.test(l)||l.indexOf('undefined')>-1)l=cname(c);
   var br=d.brand||d.vbrand||d.pbrand||d.mbrand||d.hbrand||d.mobrand||'',mo=d.model||d.vmodel||d.pmodel||d.mmodel||'';
   return [l,br,mo].filter(function(z){return String(z).trim();}).join(' ').slice(0,70);}
+/* Sous-catégorie obligatoire pour ces catégories (comme l'appli) */
+var SUBREQ={anim:['species'],job:['joffer'],serv:['ssub','soffer'],mode:['mosub','moitem'],beaute:['bsub','lsub'],maison:['hsub','hitem'],menager:['hitem'],fam:['fsub'],alim:['lsub'],equip:['qsub'],tel:['pdtype'],multi:['mmtype']};
+var SUBKEYS=[].concat.apply([],Object.keys(SUBREQ).map(function(c){return SUBREQ[c];}));
+function subOK(d){if(!d||!d.cat)return false;var k=SUBREQ[d.cat];return !k||k.some(function(f){return d[f]!==undefined&&d[f]!==null&&String(d[f])!=='';});}
 function publish(dry,opt){
   var d=S.draft,e={};
   if(d.cat==='covoit'&&d.cfrom&&d.cto&&!(d.title||'').trim()){d.title=d._autoT=tripTitle(d.cfrom,d.cto);}
   if(!dry&&d.cat&&(!(d.title||'').trim()||d.title===d._autoT))d.title=d._autoT=autoTitle(d);
   if(!dry&&!(d.title||'').trim())e.title=1;
   if(!d.cat)e.cat=1;
-  /* sous-catégorie obligatoire, comme l'appli : sinon la section des sous-catégories s'ouvre avec l'erreur */
-  var SUBREQ={anim:['species'],job:['joffer'],serv:['ssub','soffer'],mode:['mosub','moitem'],beaute:['bsub','lsub'],maison:['hsub','hitem'],menager:['hitem'],fam:['fsub'],alim:['lsub'],equip:['qsub'],tel:['pdtype'],multi:['mmtype']};
-  if(d.cat&&SUBREQ[d.cat]&&!SUBREQ[d.cat].some(function(k){return d[k]!==undefined&&d[k]!==null&&String(d[k])!=='';})){e.cat=1;S.catDetOpen=true;}
+  if(!subOK(d)&&d.cat&&SUBREQ[d.cat]){e.cat=1;S.catOpen=true;} /* sous-catégorie obligatoire : la fenêtre catégorie/sous-catégorie se rouvre */
   var p=String(d.price).replace(/\s/g,'');var pm=d.punit==='old'?Math.round(+p/10):+p;if(!d.hidep&&(!/^\d+$/.test(p)||pm<=0))e.price=1;if(d.punit!=='old'&&d.punit!=='new')e.punit=1;
   var veh=null;
   if(d.cat==='auto'&&d.vkind!=='car'){
