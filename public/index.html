@@ -642,6 +642,7 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 .hdr.hhome .actrow .fbtn:not(.hbtn),.hdr.hhome .actrow .achip{display:none!important}
 @media (min-width:600px){.photos{grid-template-columns:repeat(auto-fill,110px);justify-content:start}#pf .sec{max-width:760px;margin:0 auto;width:100%}}
 .pwrap{position:relative}.pwrap .inp{padding-inline-end:130px}.psuf{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;color:var(--muted);pointer-events:none;white-space:nowrap}
+.reqline{font-weight:800;font-size:14px;padding:2px 2px 0}.reqline.miss{color:var(--danger)}.reqline.ok{color:var(--brand)}
 </style>
 </head>
 <body>
@@ -3001,7 +3002,7 @@ V.post=function(){
   // Formulaire sur une seule page (comme l'application) : les 3 parties l'une sous l'autre, un seul bouton « Publier »
   S.pstep=1;S.maxStep=3;var st=3;S.moreOpen=true;
   var stepNo=0; /* numéro affiché = ordre à l'écran (la présentation passe avant la catégorie) */
-  function step(n,body){stepNo++;return '<div class="pstep psec" data-step="'+n+'"><div class="sthead"><h2><span class="psn">'+stepNo+'</span>'+t('st'+n)+'</h2><p class="meta">'+t('st'+n+'sub')+'</p></div>'+body+'</div>';}
+  function step(n,body){stepNo++;return '<div class="pstep psec" data-step="'+n+'"><div class="sthead"><h2>'+t('st'+n)+'</h2></div>'+body+'</div>';}
   var prog='';var progOld='<div class="pprog" role="list" aria-label="'+t('stepOf').replace('{n}',st)+'">'+[1,2,3].map(function(n){var ok=n<=(S.maxStep||1);
     return '<button type="button" role="listitem" class="pseg'+(n<st?' done':n===st?' cur':'')+'" data-a="pgo" data-v="'+n+'"'+(ok?'':' disabled')+' aria-label="'+t('st'+n)+'"><span></span></button>';}).join('')+'</div>'+
     '<div class="meta" style="font-weight:700">'+t('stepOf').replace('{n}',st)+' · '+t('st'+st)+'</div>';
@@ -3010,7 +3011,7 @@ V.post=function(){
   var pvOld='<div class="pview"><div class="pvth">'+(d.photos[0]?'<img alt="" src="'+d.photos[0]+'">':svg(ICONS[d.cat||'autre']||I.list,30,1.5))+'</div><div style="min-width:0;flex:1"><div class="ctitle" translate="no">'+esc(d.title||'…')+'</div>'+
     '<div class="price">'+(d.price?num(+String(d.price).replace(/\D/g,''))+' '+unitTxt:'—')+'</div><div class="meta">'+esc([(d.hood||'').trim(),d.city?city(d.city):''].filter(Boolean).join(S.lang==='ar'?'، ':', '))+'</div></div></div>';
   var MOD=modOn();
-  return topbar(t(MOD?'modTitle':S.editId?'editAd':'post'),MOD?'detail':S.editId?'myads':'home')+'<form id="pf" class="scroll" novalidate><div class="sec" style="gap:16px">'+prog+
+  return topbar(t(MOD?'modTitle':S.editId?'editAd':'post'),MOD?'detail':S.editId?'myads':'home')+'<form id="pf" class="scroll" novalidate><div class="sec" style="gap:16px">'+reqHead(d)+
    (MOD?'<div class="tip" style="background:#FFF3D6;color:#5A3B00;align-items:center">'+svg(I.shield,20)+'<p style="flex:1;margin:0">'+esc(t('modBanner')).replace('{n}','<b>'+esc(S.modEdit.name)+'</b>').replace('{p}','<bdi dir="ltr">'+esc(S.modEdit.phone)+'</bdi>')+'</p></div>':'')+
    (S.draftRestored&&!S.editId&&st===1?'<div class="tip" style="background:var(--tint);color:var(--fg);align-items:center"><p style="flex:1">'+t('draftBack')+'</p><button type="button" class="linkbtn" data-a="cleardraft" style="color:var(--brand);flex-shrink:0">'+t('draftClear')+'</button></div>':'')+
    /* Présentation (titre, photos, description) avant la catégorie : Bi3li peut proposer la catégorie d'après le texte */
@@ -3058,6 +3059,17 @@ V.post=function(){
    (st<3?'<button type="button" class="btn primary wide" data-a="pnext" style="height:54px;font-size:17px;flex:1">'+t(st===3?'next':'next')+'</button>'
         :'<button class="btn primary wide" data-a="publish" style="height:54px;font-size:17px;flex:1"'+(S.busy?' disabled':'')+'>'+(S.busy?(S.upProg?t('upPh').replace('{i}',S.upProg.i).replace('{n}',S.upProg.n):t('upSave')):t(MOD?'modSave':S.editId?'saveChanges':'publish'))+'</button>')+'</div></div>';};
 
+/* Comme l'appli : une seule page, avec le compte des champs obligatoires en haut */
+function reqHead(d){
+  var ar=S.lang==='ar',m=[];
+  if(!d.cat)m.push(ar?'الفئة':'Catégorie');
+  if(!d.hidep&&!(+String(d.price||'').replace(/\D/g,'')>0))m.push(ar?'السعر':'Prix');
+  if(!d.photos.length&&!d.video)m.push(ar?'صورة':'Photo');
+  var n=3-m.length;
+  var txt=m.length?(ar?n+' من 3 إلزامية · ينقص: '+m.join('، '):n+' sur 3 obligatoires · Il manque : '+m.join(', '))
+    :(ar?'كل الحقول الإلزامية مملوءة':'Tous les champs obligatoires sont remplis');
+  return '<div class="reqline '+(m.length?'miss':'ok')+'">'+esc(txt)+'</div>';
+}
 function pvHTML(d){
   var unit=d.punit==='old'?'old':'new',n=+String(d.price||'').replace(/\D/g,'');
   var pr=n?num(n)+' '+(unit==='old'?t('oldUnit'):U('MRU'))+(d.cat==='covoit'?t('perPlace'):''):'—';
