@@ -884,9 +884,9 @@ export async function onRequest(ctx) {
         '3) Who posted the ad: in a Facebook GROUP post, the group name is written in big letters at the top, and the name of the PERSON or SHOP who posted is the small name just under it, next to the time (e.g. "4 h", "2 min", "hier"). Put that small name in "seller" (exactly as written, same script) and the group name in "group". If it is not a group post, "seller" is the name at the top and "group" is empty. On WhatsApp, "seller" is the contact name at the top if visible. Never put the group name in "seller". Empty string if unknown.\n' +
         'Allowed categories and types (cat: types):\n' + schema + '\nAnswer ONLY with valid JSON, nothing else:\n' + FORMAT.replace('"phone":"8 digits or empty"}', '"phone":"8 digits or empty","seller":"poster name or empty","group":"group name or empty"}');
       const tries = [
-        ['gemma', '@cf/google/gemma-3-12b-it', { messages: [{ role: 'user', content: [{ type: 'text', text: ask }, { type: 'image_url', image_url: { url: img } }] }], max_tokens: 1200, temperature: 0.1 }],
-        ['gemma-b', '@cf/google/gemma-3-12b-it', { messages: [{ role: 'user', content: ask }], image: img, max_tokens: 1200, temperature: 0.1 }],
-        ['mistral', '@cf/mistralai/mistral-small-3.1-24b-instruct', { messages: [{ role: 'user', content: [{ type: 'text', text: ask }, { type: 'image_url', image_url: { url: img } }] }], max_tokens: 1200, temperature: 0.1 }],
+        ['gemma', '@cf/google/gemma-3-12b-it', { messages: [{ role: 'user', content: [{ type: 'text', text: ask }, { type: 'image_url', image_url: { url: img } }] }], max_tokens: 2000, temperature: 0.1 }],
+        ['gemma-b', '@cf/google/gemma-3-12b-it', { messages: [{ role: 'user', content: ask }], image: img, max_tokens: 2000, temperature: 0.1 }],
+        ['mistral', '@cf/mistralai/mistral-small-3.1-24b-instruct', { messages: [{ role: 'user', content: [{ type: 'text', text: ask }, { type: 'image_url', image_url: { url: img } }] }], max_tokens: 2000, temperature: 0.1 }],
       ];
       const errs = [];
       for (const [tag, model, input] of tries) {
@@ -894,6 +894,8 @@ export async function onRequest(ctx) {
           const raw = aiPick(await env.AI.run(model, input));
           const j = aiJson(raw);
           const text = j && typeof j.text === 'string' ? j.text.trim() : String(raw || '').trim();
+          // JSON illisible (coupé, mal fermé) : on essaie le modèle suivant au lieu d'afficher le JSON brut au recruteur
+          if (!j && /^\s*(```|\{)/.test(text) || (!j && /"items"\s*:/.test(text))) { errs.push(tag + ': json'); continue; }
           if (!text && !(j && j.items && j.items.length)) { errs.push(tag + ': vide'); continue; }
           const res = { text: text.slice(0, 4000), items: j && Array.isArray(j.items) ? j.items.slice(0, 1) : [], model: tag, left: Math.max(0, mx - n - 1) };
           if (isAdmin(env, me)) res.dbg = errs;
