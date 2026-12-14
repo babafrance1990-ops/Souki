@@ -339,7 +339,14 @@ async function followPush(db, ad) {
   const { results } = await db.prepare('SELECT follower_id FROM follows WHERE target_id = ? AND notify = 1').bind(ad.owner).all();
   const ids = (results || []).map((r) => r.follower_id).filter((id) => id !== ad.owner);
   if (!ids.length) return;
-  await pushTo(db, ids, (r) => ({ title: r.lang === 'fr' ? '🔔 Nouvelle annonce d’un vendeur suivi' : '🔔 إعلان جديد من بائع تتابعه', body: String(ad.title || '').slice(0, 150), data: { type: 'ad', ad: ad.id } }));
+  // Le nom du vendeur dans le titre : on voit tout de suite de qui vient l'annonce
+  const who = await db.prepare('SELECT name, shop FROM users WHERE id = ?').bind(ad.owner).first();
+  let shopName = ''; try { shopName = who && who.shop ? JSON.parse(who.shop).name || '' : ''; } catch (e) { /* pas de boutique */ }
+  const seller = String(shopName || (who && who.name) || ad.seller || '').slice(0, 30);
+  await pushTo(db, ids, (r) => ({ title: seller
+    ? (r.lang === 'fr' ? `🔔 Nouvelle annonce de ${seller}` : `🔔 إعلان جديد من ${seller}`)
+    : (r.lang === 'fr' ? '🔔 Nouvelle annonce d’un vendeur suivi' : '🔔 إعلان جديد من بائع تتابعه'),
+  body: String(ad.title || '').slice(0, 150), data: { type: 'ad', ad: ad.id } }));
 }
 async function createAd(db, owner, ad, uploaderId, claim) {
   const id = uid('a');
