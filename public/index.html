@@ -2144,10 +2144,10 @@ function animFields(d,e){
   var h='<div class="carbox"><div class="legend">'+t('animInfo')+'</div><div class="field"><div class="legend" style="font-size:14px">'+t('species')+'</div><div class="row" style="flex-wrap:wrap">'+
    SPECIES.map(function(x){return '<button type="button" class="chip" data-a="species" data-v="'+x+'" aria-pressed="'+(sp===x)+'">'+t('sp_'+x)+'</button>';}).join('')+'</div>'+err('species','errSpecies')+'</div>';
   if(!sp)return h+'</div>';
-  h+='<div class="two"><div class="field"><label for="fcount">'+t('count')+'</label><input id="fcount" class="inp" data-f="count" inputmode="numeric" maxlength="4" value="'+esc(d.count)+'" placeholder="1"'+inv('count')+'>'+err('count','errCount')+'</div>'+
-   '<div class="field"><label for="fsex">'+t('sex')+O+'</label><select id="fsex" class="inp" data-f="sex"><option value="">'+t('choose')+'</option>'+['m','f','mix'].map(function(x){return opt(x,t('sx_'+x),d.sex);}).join('')+'</select></div></div>'+
-   '<div class="two"><div class="field"><label for="fage">'+t('age')+O+'</label><select id="fage" class="inp" data-f="age"><option value="">'+t('choose')+'</option>'+['0','1','2','4'].map(function(x){return opt(x,t('ag_'+x),d.age);}).join('')+'</select></div>'+
-   '<div class="field"><label for="fbreed">'+t('breed')+O+'</label><input id="fbreed" class="inp" data-f="breed" maxlength="30" value="'+esc(d.breed)+'" placeholder="'+(sp==='mouton'?t('breedPh'):'')+'"></div></div>'+
+  h+='<div class="field"><label for="fcount">'+t('count')+'</label><input id="fcount" class="inp" data-f="count" inputmode="numeric" maxlength="4" value="'+esc(d.count)+'" placeholder="1"'+inv('count')+'>'+err('count','errCount')+'</div>'+
+   dcards('sex',t('sex'),['m','f','mix'],function(x){return t('sx_'+x);},d.sex,'')+
+   dcards('age',t('age'),['0','1','2','4'],function(x){return t('ag_'+x);},d.age,'')+
+   '<div class="field"><label for="fbreed">'+t('breed')+O+'</label><input id="fbreed" class="inp" data-f="breed" maxlength="30" value="'+esc(d.breed)+'" placeholder="'+(sp==='mouton'?t('breedPh'):'')+'"></div>'+
    (sp!=='volaille'&&sp!=='autre'?'<label class="check"><input type="checkbox" data-f="tabaski"'+(d.tabaski?' checked':'')+'> '+t('tabaskiOk')+'</label>':'')+
    '<label class="check"><input type="checkbox" data-f="delivery"'+(d.delivery?' checked':'')+'> '+t('delivery')+'</label>';
   return h+'</div>';}
