@@ -3032,7 +3032,7 @@ V.post=function(){
        :'<div class="cattiles" role="group" aria-label="'+t('cat')+'">'+GROUPS.map(function(g){var on=g.cats.indexOf(d.cat)>-1;return '<button type="button" class="ctile" data-a="postgrp" data-v="'+g.id+'" aria-pressed="'+on+'"><span class="ic art">'+grpArt(g,56)+'</span><span>'+g[S.lang]+'</span></button>';}).join('')+'</div>';
      var fieldBtn=cc?'<button type="button" class="catfield on" data-a="catopen"><span class="ic art">'+artSvg(cc.id,44)+'</span><span class="cfn"><small>'+t('cat')+'</small><b>'+cc[S.lang]+'</b></span><span class="cfch">'+t('catChg')+'</span></button>'
        :'<button type="button" class="catfield'+(e.cat?' bad':'')+'" data-a="catopen"><span class="cfplus">'+svg('<path d="M12 5v14M5 12h14"/>',24,2.4)+'</span><span class="cfn"><b>'+t('catPick')+'</b><small>'+t('catPickS')+'</small></span></button>';
-     var ov=S.catOpen&&!S.editId?'<div class="catov" role="dialog" aria-label="'+t('catPick')+'"><div class="catovh"><button type="button" class="iconbtn" data-a="catclose" aria-label="'+t('close')+'">'+svg('<path d="M18 6 6 18M6 6l12 12"/>',24,2)+'</button><b>'+t('catPick')+'</b><span style="width:40px"></span></div><div class="catovb">'+grid+'<div id="catsubov"></div></div><div class="catovf"><button type="button" class="btn primary wide" data-a="catvalid"'+(subOK(d)?'':' disabled')+'>'+(S.lang==='ar'?'تم':'Valider')+'</button></div></div>':'';
+     var ov=S.catOpen&&!S.editId?'<div class="catov" role="dialog" aria-label="'+t('catPick')+'"><div class="catovh"><button type="button" class="iconbtn" data-a="catclose" aria-label="'+t('close')+'">'+svg('<path d="M18 6 6 18M6 6l12 12"/>',24,2)+'</button><b>'+t('catPick')+'</b><span style="width:40px"></span></div><div class="catovb">'+grid+'<div id="catsubov"></div></div><div class="catovf"><button type="button" class="btn primary wide" data-a="catvalid"'+(subOK(d)?'':' disabled')+'>'+(S.lang==='ar'?'تأكيد':'Valider')+'</button></div></div>':'';
      return '<div class="field">'+(S.editId?grid:fieldBtn)+(d.cat||S.editId?'':'<div id="catsug">'+catSugHTML()+'</div>')+(e.cat?'<div class="err">'+t('errCat')+'</div>':'')+'</div>'+ov;
    })()+
      /* import d'annonce retiré du formulaire (décision du 02/12/2026) */
@@ -4676,7 +4676,10 @@ function autoTitle(d){var c=d.cat;if(!c)return '';
 /* Sous-catégorie obligatoire pour ces catégories (comme l'appli) */
 var SUBREQ={auto:['vkind'],immo:['kind'],covoit:['ctype'],anim:['species'],job:['joffer'],serv:['ssub','soffer'],mode:['mosub','moitem'],beaute:['bsub','lsub'],maison:['hsub','hitem'],menager:['hitem'],fam:['fsub'],alim:['lsub'],equip:['qsub'],phone:['pdtype'],multi:['mmtype']};
 var SUBKEYS=[].concat.apply([],Object.keys(SUBREQ).map(function(c){return SUBREQ[c];}));
-function subOK(d){if(!d||!d.cat)return false;var k=SUBREQ[d.cat];return !k||k.some(function(f){return d[f]!==undefined&&d[f]!==null&&String(d[f])!=='';});}
+function subOK(d){if(!d||!d.cat)return false;
+  /* Immobilier : la transaction (vente ou location) ET le type de bien sont obligatoires */
+  if(d.cat==='immo')return !!d.deal&&!!d.kind;
+  var k=SUBREQ[d.cat];return !k||k.some(function(f){return d[f]!==undefined&&d[f]!==null&&String(d[f])!=='';});}
 function publish(dry,opt){
   var d=S.draft,e={};
   if(d.cat==='covoit'&&d.cfrom&&d.cto&&!(d.title||'').trim()){d.title=d._autoT=tripTitle(d.cfrom,d.cto);}
