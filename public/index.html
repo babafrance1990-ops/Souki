@@ -3049,7 +3049,7 @@ V.post=function(){
      '<div class="pchips">'+pchip('wa',WA_SVG.replace(/width="\d+"/,'width="15"').replace(/height="\d+"/,'height="15"')+' '+t('waL'))+pchip('call',svg(I.phone,15)+' '+t('call'))+
      '<span class="pchip pfix" title="'+esc(t('msgAlways'))+'"><span>'+svg(I.msg,15)+' '+rt('pcMsg')+'</span></span></div></fieldset>')+
      '<div class="field"><div class="legend" style="display:flex;gap:6px;align-items:center">'+svg(I.eye||'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',18)+t('pvSee')+'</div>'+pv+'</div>'+
-     '<details id="moredet" class="detmore"'+((S.detOpen||(d.cat&&S.detOpen===undefined))?' open':'')+'><summary>'+svg(I.plus||'<path d="M12 5v14M5 12h14"/>',18)+t('detMore')+'</summary><p class="meta" style="margin:0">'+t('detWhy')+'</p>'+
+     '<details id="moredet" class="detmore"'+(S.detOpen?' open':'')+'><summary>'+svg(I.plus||'<path d="M12 5v14M5 12h14"/>',18)+t('detMore')+'</summary><p class="meta" style="margin:0">'+t('detWhy')+'</p>'+
      '<div id="more" class="more"><div id="catmore"></div>'+
      '<div class="field"><label for="fnear">'+t('nearLbl')+O+'</label><input id="fnear" class="inp" data-f="near" maxlength="50" value="'+esc(d.near)+'" placeholder="'+t('nearPh')+'"></div>'+
      (d.cat&&d.cat!=='immo'?sellerBlock(d,e):'')+
