@@ -4110,6 +4110,7 @@ function go(s){S.adView=null;S.hcol=false;S.chatOpts=false;S.chatAsk=null;if(s==
 var MAIN_PICK={alim:'[data-k="lsub"]',equip:'[data-k="qsub"]',beaute:'[data-k="bsub"]',serv:'[data-k="ssub"],[data-k="soffer"]',covoit:'[data-ck]',auto:'[data-a="vkind"]',immo:'[data-a="redeal"],[data-a="rekind"]',multi:'[data-a="mmtype"]',phone:'[data-a="mmtype"]',menager:'[data-k="hitem"],[data-k="hsmall"]',tel:'[data-k="pdtype"],[data-a="pdtype"]',maison:'[data-a="hsub"],[data-k="hitem"]',mode:'[data-a="mosub"],[data-k="moitem"]',fam:'[data-k="fsub"],[data-a="fsub"]',job:'[data-k="joffer"]',anim:'[data-a="species"],[data-k="species"]'};
 function splitPostForm(){
   var cf=app.querySelector('#catf'),cm=app.querySelector('#catmore');if(!cf||!cm||!S.draft)return;
+  S.subDom=null;
   if(SUBREQ[S.draft.cat]&&MAIN_PICK[S.draft.cat]){
     var mk=MAIN_PICK[S.draft.cat],mains=[];
     Array.prototype.slice.call(cf.children).forEach(function(r){
@@ -4122,6 +4123,9 @@ function splitPostForm(){
     mains.forEach(function(x){hold.appendChild(x);});
     cf.appendChild(hold);
     if(ovb&&S.catOpen){ovb.innerHTML='';Array.prototype.slice.call(hold.children).forEach(function(x){ovb.appendChild(x.cloneNode(true));});}
+    /* Le bouton Valider n'est actif qu'une fois tous les niveaux de choix faits */
+    var res=subGroupsOK(hold);S.subDom={cat:S.draft.cat,n:res.n,ok:res.ok};
+    var vb=app.querySelector('[data-a="catvalid"]');if(vb)vb.disabled=!subOK(S.draft);
   }
   var keep=MAIN_PICK[S.draft.cat]||'__none__',moved=[],legend='';
   var hold=cf.querySelector(':scope > div[aria-hidden="true"]');
@@ -4676,10 +4680,22 @@ function autoTitle(d){var c=d.cat;if(!c)return '';
 /* Sous-catégorie obligatoire pour ces catégories (comme l'appli) */
 var SUBREQ={auto:['vkind'],immo:['kind'],covoit:['ctype'],anim:['species'],job:['joffer'],serv:['ssub','soffer'],mode:['mosub','moitem'],beaute:['bsub','lsub'],maison:['hsub','hitem'],menager:['hitem'],fam:['fsub'],alim:['lsub'],equip:['qsub'],phone:['pdtype'],multi:['mmtype']};
 var SUBKEYS=[].concat.apply([],Object.keys(SUBREQ).map(function(c){return SUBREQ[c];}));
+/* Chaque niveau de choix affiché (catégorie, sous-catégorie, sous-sous-catégorie, transaction…) doit avoir un choix */
+function subGroupsOK(root){
+  var g={};
+  Array.prototype.forEach.call(root.querySelectorAll('button.chip[data-a]'),function(b){
+    var a=b.getAttribute('data-a'),k=a==='dpick'?b.getAttribute('data-k'):a;
+    if(!k)return;if(!(k in g))g[k]=false;if(b.getAttribute('aria-pressed')==='true')g[k]=true;});
+  var keys=Object.keys(g);
+  return {n:keys.length,ok:keys.length>0&&keys.every(function(k){return g[k];})};
+}
 function subOK(d){if(!d||!d.cat)return false;
+  if(!SUBREQ[d.cat])return true;
+  /* Sur le même écran que l'appli : ce qui est affiché dans la fenêtre décide */
+  if(S.subDom&&S.subDom.cat===d.cat&&S.subDom.n>0)return S.subDom.ok;
   /* Immobilier : la transaction (vente ou location) ET le type de bien sont obligatoires */
   if(d.cat==='immo')return !!d.deal&&!!d.kind;
-  var k=SUBREQ[d.cat];return !k||k.some(function(f){return d[f]!==undefined&&d[f]!==null&&String(d[f])!=='';});}
+  var k=SUBREQ[d.cat];return k.some(function(f){return d[f]!==undefined&&d[f]!==null&&String(d[f])!=='';});}
 function publish(dry,opt){
   var d=S.draft,e={};
   if(d.cat==='covoit'&&d.cfrom&&d.cto&&!(d.title||'').trim()){d.title=d._autoT=tripTitle(d.cfrom,d.cto);}
