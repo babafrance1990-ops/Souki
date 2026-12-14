@@ -2981,6 +2981,7 @@ function similarHTML(a){var all=(typeof allAds==='function'?allAds():[])||[];
 
 V.post=function(){
   var d=S.draft,e=S.errs;
+  var subWrap=!!MAIN_PICK[d.cat]; /* sous-catégories repliées derrière un bouton, comme l'appli */
   if(d.punit!=='old')d.punit='new'; /* comme l'appli : prix toujours en nouvelles ouguiyas (sauf annonce déjà en anciennes) */
   var O=' <span style="font-weight:400;color:var(--muted);font-size:13px">'+t('optional')+'</span>';
   var ph=d.photos.map(function(p,i){return '<div class="pslot"><img alt="" src="'+p+'"><button data-a="rmph" data-i="'+i+'" aria-label="'+t('del')+'">×</button></div>';}).join('');
@@ -3033,7 +3034,7 @@ V.post=function(){
      return '<div class="field">'+(S.editId?grid:fieldBtn)+(d.cat||S.editId?'':'<div id="catsug">'+catSugHTML()+'</div>')+(e.cat?'<div class="err">'+t('errCat')+'</div>':'')+'</div>'+ov;
    })()+
      /* import d'annonce retiré du formulaire (décision du 02/12/2026) */
-     '<div id="catf">'+(d.cat==='serv'?servFields(d,e):'')+(d.cat==='covoit'?covoitFields(d,e):'')+(d.cat==='auto'?vehFields(d,e):'')+(d.cat==='immo'?estateFields(d,e):'')+(d.cat==='tel'?phoneFields(d,e):'')+(isMM(d.cat)?multiFields(d,e):'')+(d.cat==='maison'||d.cat==='menager'?homeFields(d,e):'')+(d.cat==='beaute'?beautyFields(d,e):'')+(d.cat==='equip'?equipFields(d,e):'')+(d.cat==='alim'?alimFields(d,e):'')+(d.cat==='mode'?modeFields(d,e):'')+(d.cat==='fam'?famFields(d,e):'')+(d.cat==='job'?jobFields(d,e):'')+(d.cat==='anim'?animFields(d,e):'')+'</div>')+
+     (subWrap?'<details id="catdet" class="detmore"'+(S.catDetOpen?' open':'')+'><summary>'+(S.lang==="ar"?'اختيار الفئة الفرعية':'Choisir la sous-catégorie')+'</summary>':'')+'<div id="catf">'+(d.cat==='serv'?servFields(d,e):'')+(d.cat==='covoit'?covoitFields(d,e):'')+(d.cat==='auto'?vehFields(d,e):'')+(d.cat==='immo'?estateFields(d,e):'')+(d.cat==='tel'?phoneFields(d,e):'')+(isMM(d.cat)?multiFields(d,e):'')+(d.cat==='maison'||d.cat==='menager'?homeFields(d,e):'')+(d.cat==='beaute'?beautyFields(d,e):'')+(d.cat==='equip'?equipFields(d,e):'')+(d.cat==='alim'?alimFields(d,e):'')+(d.cat==='mode'?modeFields(d,e):'')+(d.cat==='fam'?famFields(d,e):'')+(d.cat==='job'?jobFields(d,e):'')+(d.cat==='anim'?animFields(d,e):'')+'</div>'+(subWrap?'</details>':''))+
    step(3,'<div class="field"><label for="fprice">'+(d.cat==='immo'&&d.deal==='rent'?t('rent'):d.cat==='auto'&&d.vkind==='service'?t('priceFrom'):d.cat==='auto'&&d.vkind==='rental'?t('priceDay'):d.cat==='serv'?t('tarif'):d.cat==='fam'&&isFamService(d.fsub)?t('salary'):d.cat==='job'?t(d.joffer==='demand'?'salaryW':'salaryM'):d.cat==='covoit'?t(d.ctype==='demand'?'budgetPlace':'pricePlace'):t('price'))+'</label>'+
      '<div class="pwrap"><input id="fprice" class="inp" data-f="price" inputmode="numeric" value="'+esc(d.price)+'" placeholder="200000"'+(e.price?' aria-invalid="true"':'')+'><span class="psuf">'+rt(d.punit==='old'?'puOldS':'puNewS')+'</span></div>'+(e.price?'<div class="err">'+t('errPrice')+'</div>':'')+
      '<div id="phint">'+priceBox(d)+'</div><div id="pwarn">'+priceWarnHTML(d)+'</div>'+
@@ -3081,7 +3082,7 @@ function pvHTML(d){
    '<div class="pvflags">'+(c?'<span class="flag">'+c[S.lang].replace(/&shy;/g,'')+'</span>':'')+(S.vidUrl||d.video?'<span class="flag">'+t('vidTag')+'</span>':'')+(d.voice?'<span class="flag">'+svg(I.mic,12)+'</span>':'')+'</div></div></div>';}
 document.addEventListener('input',function(e){if(S.screen!=='post'||!S.draft)return;var b=app.querySelector('#pvbox');if(b&&e.target.closest&&e.target.closest('#pf'))b.innerHTML=pvHTML(S.draft);});
 document.addEventListener('change',function(e){if(S.screen!=='post'||!S.draft)return;var b=app.querySelector('#pvbox');if(b&&e.target.closest&&e.target.closest('#pf'))setTimeout(function(){b.innerHTML=pvHTML(S.draft);},0);});
-document.addEventListener('toggle',function(e){if(e.target&&e.target.id==='moredet')S.detOpen=e.target.open;if(e.target&&e.target.id==='meddet')S.medOpen=e.target.open;},true);
+document.addEventListener('toggle',function(e){if(e.target&&e.target.id==='moredet')S.detOpen=e.target.open;if(e.target&&e.target.id==='catdet')S.catDetOpen=e.target.open;if(e.target&&e.target.id==='meddet')S.medOpen=e.target.open;},true);
 var TPH={fr:{
  smart:'iPhone 13 128 Go',basic:'Nokia 105 neuf',tab:'Samsung Galaxy Tab A8',tv:'Télévision Samsung 55 pouces',console:'PlayStation 5 avec 2 manettes',laptop:'HP EliteBook i5 16 Go',desktop:'PC de bureau Dell i7 avec écran',acctel:'Écouteurs AirPods Pro',accpc:'Imprimante HP LaserJet',other:'Appareil photo Canon EOS',
  salon:'Salon marocain 6 places',ameub:'Armoire 3 portes en bois',table:'Table à manger 6 chaises',tapis:'Grand tapis 3 × 4 m',electro:'Mixeur Moulinex 2 vitesses',fridge:'Réfrigérateur LG 300 litres',washer:'Machine à laver Samsung 7 kg',clim:'Climatiseur split 12 000 BTU',freezer:'Congélateur coffre 200 L',oven:'Four électrique 45 L',water:'Fontaine à eau chaud / froid',deco:'Lampe de salon dorée',cuisine:'Gazinière 4 feux avec four',
