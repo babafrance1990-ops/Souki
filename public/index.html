@@ -2312,19 +2312,25 @@ function homeFields(d,e){
   var h=men?'<div class="carbox"><div class="legend">'+t('homeInfo')+'</div>':'<div class="carbox"><div class="legend">'+t('homeInfo')+'</div><div class="field"><div class="legend" style="font-size:14px">'+t('hsub')+'</div><div class="row" style="flex-wrap:wrap">'+
    HSUBS.map(function(x){return '<button type="button" class="chip" data-a="hsub" data-v="'+x+'" aria-pressed="'+(sb===x)+'">'+t('hs_'+x)+'</button>';}).join('')+'</div>'+err('hsub','errHsub')+'</div>';
   if(!sb)return h+'</div>';
-  var rows=[];
-  h+=dcards('hitem',t('hitem'),HITEMS[sb],function(x){return t('hi_'+x);},d.hitem,'errHitem');
-  if(men&&d.hitem==='small')h+=dcards('hsmall',t('smallL'),SMALLS,function(x){return t('sm_'+x);},d.hsmall,'');
-  rows.push(sel('fhcond','hcond',t('cond'),CONDS.map(function(c){return opt(c,t('c_'+c),d.hcond);}).join(''),'errCond'));
+  /* Même ordre que l'appli : article, état, (quantité, dimensions, matière, couleur) ; boutons pour les listes */
+  var items=[];
+  var F=function(x){items.push({h:x,full:true});}, P=function(x){items.push({h:x,full:false});};
+  F(dcards('hitem',t('hitem'),HITEMS[sb],function(x){return t('hi_'+x);},d.hitem,'errHitem'));
+  if(men&&d.hitem==='small')F(dcards('hsmall',t('smallL'),SMALLS,function(x){return t('sm_'+x);},d.hsmall,''));
+  F(dcards('hcond',t('cond'),CONDS,function(c){return t('c_'+c);},d.hcond,'errCond'));
   if(sb==='electro'){
-    rows.push(sel('fhbrand','hbrand',t('brand'),HBRANDS.map(function(b){return opt(b,brandName(b),d.hbrand);}).join('')));
-    rows.push(txt('fhcap','hcap',t('cap'),t('capPh')));
+    F(dcards('hbrand',t('brand'),HBRANDS,function(b){return brandName(b);},d.hbrand,''));
+    P(txt('fhcap','hcap',t('cap'),t('capPh')));
   }
-  if(sb==='salon'||sb==='table'||sb==='cuisine')rows.push(txt('fhqty','hqty',t(sb==='salon'?'qtyMat':sb==='table'?'qtyChair':'qty'),sb==='salon'?'6':sb==='table'?'6':'1',' inputmode="numeric"'));
-  if(sb==='salon'||sb==='tapis'||sb==='table'||sb==='ameub')rows.push(txt('fhdims','hdims',t('hdims'),t('hdimsPh')));
-  if(sb==='ameub'||sb==='table')rows.push(sel('fhmat','hmat',t('mat'),['bois','metal','plastique','verre','autre'].map(function(x){return opt(x,t('mt2_'+x),d.hmat);}).join('')));
-  if(sb==='salon'||sb==='tapis'||sb==='deco'||sb==='ameub')rows.push(txt('fhcolor','hcolor',t('hcolor'),t('hcolorPh')));
-  for(var i=0;i<rows.length;i+=2)h+=rows[i+1]?'<div class="two">'+rows[i]+rows[i+1]+'</div>':rows[i];
+  if(sb==='salon'||sb==='table'||sb==='cuisine')P(txt('fhqty','hqty',t(sb==='salon'?'qtyMat':sb==='table'?'qtyChair':'qty'),sb==='salon'?'6':sb==='table'?'6':'1',' inputmode="numeric"'));
+  if(sb==='salon'||sb==='tapis'||sb==='table'||sb==='ameub')P(txt('fhdims','hdims',t('hdims'),t('hdimsPh')));
+  if(sb==='ameub'||sb==='table')F(dcards('hmat',t('mat'),['bois','metal','plastique','verre','autre'],function(x){return t('mt2_'+x);},d.hmat,''));
+  if(sb==='salon'||sb==='tapis'||sb==='deco'||sb==='ameub')P(txt('fhcolor','hcolor',t('hcolor'),t('hcolorPh')));
+  var i=0;
+  while(i<items.length){
+    if(!items[i].full&&items[i+1]&&!items[i+1].full){h+='<div class="two">'+items[i].h+items[i+1].h+'</div>';i+=2;}
+    else{h+=items[i].h;i+=1;}
+  }
   h+='<label class="check"><input type="checkbox" data-f="hdeliv"'+(d.hdeliv?' checked':'')+'> '+t('delivery')+'</label>';
   return h+'</div>';}
 
