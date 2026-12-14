@@ -1651,9 +1651,24 @@ export async function onRequest(ctx) {
       }
       if (parts[1] === 'users' && !parts[2] && method === 'GET') {
         const q = (url.searchParams.get('q') || '').replace(/\D/g, '');
+        // tri et filtre : valeurs connues seulement (rien n'est recopié tel quel dans la requête)
+        const SORTS = { new: 'u.created DESC', ads: 'ads DESC, u.created DESC' };
+        const FILTERS = {
+          noads: '(SELECT COUNT(*) FROM ads a WHERE a.user_id = u.id) = 0',
+          shop: "COALESCE(u.shop, '') != ''",
+          verified: 'COALESCE(u.verified, 0) = 1',
+          unverified: 'COALESCE(u.verified, 0) = 0',
+          blocked: 'COALESCE(u.blocked, 0) = 1',
+          team: "COALESCE(u.role, '') != ''",
+        };
+        const sort = SORTS[url.searchParams.get('sort')] ? url.searchParams.get('sort') : 'new';
+        const f = FILTERS[url.searchParams.get('f')] ? url.searchParams.get('f') : '';
+        const offset = Math.max(0, parseInt(url.searchParams.get('offset') || '0', 10) || 0);
+        const where = ['u.phone LIKE ?'].concat(f ? [FILTERS[f]] : []).join(' AND ');
         const { results } = await db.prepare(`SELECT u.id, u.phone, u.name, u.created, COALESCE(u.blocked, 0) AS blocked, COALESCE(u.role, '') AS role, COALESCE(u.verified, 0) AS verified, (SELECT COUNT(*) FROM ads a WHERE a.user_id = u.id) AS ads
-          FROM users u WHERE u.phone LIKE ? ORDER BY u.created DESC LIMIT 50`).bind('%' + q + '%').all();
-        return json({ users: results.map((u) => ({ id: u.id, phone: fmtPhone(u.phone), name: u.name, since: u.created, blocked: !!u.blocked, ads: u.ads, role: u.role || '', verified: !!u.verified })) });
+          FROM users u WHERE ${where} ORDER BY ${SORTS[sort]} LIMIT 51 OFFSET ?`).bind('%' + q + '%', offset).all();
+        const more = results.length > 50;
+        return json({ more, users: results.slice(0, 50).map((u) => ({ id: u.id, phone: fmtPhone(u.phone), name: u.name, since: u.created, blocked: !!u.blocked, ads: u.ads, role: u.role || '', verified: !!u.verified })) });
       }
       const target = parts[1] === 'users' && parts[2] ? await db.prepare('SELECT * FROM users WHERE id = ?').bind(parts[2]).first() : null;
       // L'administrateur supprime un compte (nettoyage) : jamais le sien ni un autre administrateur
