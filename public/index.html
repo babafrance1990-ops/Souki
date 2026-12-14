@@ -1812,25 +1812,33 @@ function vehFields(d,e){
    VKINDS.map(function(x){return '<button type="button" class="chip" data-a="vkind" data-v="'+x+'" aria-pressed="'+(k===x)+'">'+t('vk_'+x)+'</button>';}).join('')+'</div>'+err('vkind','errVkind')+'</div>';
   if(!k)return h;
   if(k==='car')return h+carFields(d,e);
-  var rows=[],pre='',num4=' inputmode="numeric" maxlength="4"',numN=' inputmode="numeric"';
-  if(VBRANDS[k])rows.push(sel('fvbrand','vbrand',t('brand'),VBRANDS[k].map(function(b){return opt(b,brandName(b),d.vbrand);}).join(''),'errBrand'));
-  if(k==='bus'||k==='truck'||k==='moto')rows.push(txt('fvmodel','vmodel',t('model'),t('vmodelPh_'+k)));
-  if(k==='rental')rows.push(txt('fvmodel','vmodel',t('model'),'Toyota Corolla, Hilux…'));
-  if(k==='moto'){pre+=dcards('vmtype',t('mtype2'),M2TYPES,function(x){return t('m2_'+x);},d.vmtype,'errVsel');
-    rows.push(sel('fvcc','vcc',t('cc'),CCS.map(function(x){return opt(x,x+(x==='250'?'+':'')+' cc',d.vcc);}).join('')));}
-  if(k==='bus'||k==='truck'||k==='moto')rows.push(txt('fvyear','vyear',t('year'),'2015',num4,k==='moto'?'':'errYear'));
-  if(k==='bus'||k==='truck'||k==='moto')rows.push(txt('fvkm','vkm',t('km'),'150000',numN));
-  if(k==='bus'||k==='truck')rows.push(sel('fvfuel','vfuel',t('fuel'),opt('diesel',t('diesel'),d.vfuel)+opt('petrol',t('petrol'),d.vfuel)));
-  if(k==='bus')rows.push(sel('fvseats','vseats',t('seats'),['15','18','22','26','30','35','50'].map(function(x){return opt(x,x+(x==='50'?'+':''),d.vseats);}).join('')));
-  if(k==='truck'){rows.push(sel('fvttype','vttype',t('ttype'),TTYPES.map(function(x){return opt(x,t('tt_'+x),d.vttype);}).join('')));
-    rows.push(txt('fvload','vload',t('load'),'20',numN));}
-  if(k==='bike')pre+=dcards('vbtype',t('btype'),BTYPES,function(x){return t('b_'+x);},d.vbtype,'errVsel');
-  if(k==='parts'){pre+=dcards('vpart',t('part'),PARTS,function(x){return t('p2_'+x);},d.vpart,'errVsel');
-    rows.push(txt('fvcompat','vcompat',t('compat'),t('vcompatPh')));}
-  if(k==='service'){pre+=dcards('vservice',t('service'),SERVICES,function(x){return t('sv_'+x);},d.vservice,'errVsel');
-    rows.push(txt('fvhours','vhours',t('hours'),t('hoursPh')));}
-  if(k!=='service'&&k!=='rental')rows.push(sel('fvcond','vcond',t('cond'),CONDS.map(function(c){return opt(c,t('c_'+c),d.vcond);}).join(''),'errCond'));
-  var b=pre;for(var i=0;i<rows.length;i+=2)b+=rows[i+1]?'<div class="two">'+rows[i]+rows[i+1]+'</div>':rows[i];
+  var rows=[],num4=' inputmode="numeric" maxlength="4"',numN=' inputmode="numeric"';
+  var O=' <span style="font-weight:400;color:var(--muted);font-size:13px">'+t('optional')+'</span>';
+  var tl=function(x){return t(x);};
+  var F=function(x){rows.push({h:x,full:true});}, P=function(x){rows.push({h:x,full:false});};
+  var C=function(key,label,list,lbl,cur,req,errKey){return dcards(key,label+(req?'':O),list,lbl,cur,req?errKey:null);};
+  if(k==='moto')F(C('vmtype',t('mtype2'),M2TYPES,function(x){return t('m2_'+x);},d.vmtype,true,'errVsel'));
+  if(VBRANDS[k])F(C('vbrand',t('brand'),VBRANDS[k],function(b){return brandName(b);},d.vbrand,true,'errBrand'));
+  if(k==='rental')P(txt('fvmodel','vmodel',t('model'),'Toyota Corolla, Hilux…'));
+  if(k==='bus'||k==='truck'||k==='moto')P(txt('fvmodel','vmodel',t('model'),t('vmodelPh_'+k)));
+  if(k==='moto')F(C('vcc',t('cc'),CCS,function(x){return x+(x==='250'?'+':'')+' cc';},d.vcc,false));
+  if(k==='bus'||k==='truck'||k==='moto')P(txt('fvyear','vyear',t('year'),'2015',num4,k==='moto'?'':'errYear'));
+  if(k==='bus'||k==='truck'||k==='moto')P(txt('fvkm','vkm',t('km'),'150000',numN));
+  if(k==='bus'||k==='truck')F(C('vfuel',t('fuel'),['petrol','diesel'],tl,d.vfuel,false));
+  if(k==='bus')F(C('vseats',t('seats'),['15','18','22','26','30','35','50'],function(x){return x+(x==='50'?'+':'');},d.vseats,false));
+  if(k==='truck'){F(C('vttype',t('ttype'),TTYPES,function(x){return t('tt_'+x);},d.vttype,false));
+    P(txt('fvload','vload',t('load'),'20',numN));}
+  if(k==='bike')F(C('vbtype',t('btype'),BTYPES,function(x){return t('b_'+x);},d.vbtype,true,'errVsel'));
+  if(k==='parts'){F(C('vpart',t('part'),PARTS,function(x){return t('p2_'+x);},d.vpart,true,'errVsel'));
+    P(txt('fvcompat','vcompat',t('compat'),t('vcompatPh')));}
+  if(k==='service'){F(C('vservice',t('service'),SERVICES,function(x){return t('sv_'+x);},d.vservice,true,'errVsel'));
+    P(txt('fvhours','vhours',t('hours'),t('hoursPh')));}
+  if(k!=='service'&&k!=='rental')F(C('vcond',t('cond'),CONDS,function(c){return t('c_'+c);},d.vcond,true,'errCond'));
+  var b='',i=0;
+  while(i<rows.length){
+    if(!rows[i].full&&rows[i+1]&&!rows[i+1].full){b+='<div class="two">'+rows[i].h+rows[i+1].h+'</div>';i+=2;}
+    else{b+=rows[i].h;i+=1;}
+  }
   if(k==='rental')b+='<label class="check"><input type="checkbox" data-f="vdriver"'+(d.vdriver?' checked':'')+'> '+t('vdriver')+'</label>';
   if(k==='service')b+='<label class="check"><input type="checkbox" data-f="vhome"'+(d.vhome?' checked':'')+'> '+t('atHome')+'</label>';
   return h+'<div class="carbox"><div class="legend">'+t('vk_'+k)+'</div>'+b+'</div>';}
@@ -1862,24 +1870,23 @@ function carFilters(){
    (any?'<button class="linkbtn" data-a="resetcf" style="color:var(--brand);grid-column:1/-1">'+t('reset')+'</button>':'')+'</div>';}
 
 function carFields(d,e){
-  function opt(v,l,cur){return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+l+'</option>';}
   function err(k,m){return e[k]?'<div class="err">'+t(m)+'</div>':'';}
   function inv(k){return e[k]?' aria-invalid="true"':'';}
   var O=' <span style="font-weight:400;color:var(--muted);font-size:13px">'+t('optional')+'</span>';
-  var br='<option value="">'+t('choose')+'</option>'+BRANDS.map(function(b){return opt(b,brandName(b),d.brand);}).join('');
-  var co='<option value="">'+t('choose')+'</option>'+CONDS.map(function(c){return opt(c,t('c_'+c),d.cond);}).join('');
+  var tl=function(x){return t(x);};
   return '<div class="carbox"><div class="legend">'+t('carInfo')+'</div>'+
-   '<div class="two"><div class="field"><label for="fbrand">'+t('brand')+'</label><select id="fbrand" class="inp" data-f="brand"'+inv('brand')+'>'+br+'</select>'+err('brand','errBrand')+'</div>'+
-   modelField(d,e,inv,err)+'</div>'+
-   '<div class="two"><div class="field"><label for="fvtype">'+t('vtype')+O+'</label><select id="fvtype" class="inp" data-f="vtype"><option value="">'+t('choose')+'</option>'+VTYPES.map(function(v){return opt(v,t('v_'+v),d.vtype);}).join('')+'</select></div>'+
-   '<div class="field"><label for="fcolor">'+t('color')+O+'</label><select id="fcolor" class="inp" data-f="color"><option value="">'+t('choose')+'</option>'+COLORS.map(function(c){return opt(c,t('k_'+c),d.color);}).join('')+'</select></div></div>'+
-   '<div class="two"><div class="field"><label for="fseats">'+t('seats')+O+'</label><select id="fseats" class="inp" data-f="seats"><option value="">'+t('choose')+'</option>'+['2','4','5','7','8','9+'].map(function(n){return opt(n,n,d.seats);}).join('')+'</select></div>'+
-   '<div class="field"><label for="fdoors">'+t('doors')+O+'</label><select id="fdoors" class="inp" data-f="doors"><option value="">'+t('choose')+'</option>'+['2','3','4','5'].map(function(n){return opt(n,n,d.doors);}).join('')+'</select></div></div>'+
+   dcards('brand',t('brand'),BRANDS,function(b){return brandName(b);},d.brand,'errBrand')+
+   modelField(d,e,inv,err)+
+   dcards('vtype',t('vtype')+O,VTYPES,function(v){return t('v_'+v);},d.vtype)+
    '<div class="two"><div class="field"><label for="fyear">'+t('year')+'</label><input id="fyear" class="inp" data-f="year" inputmode="numeric" maxlength="4" value="'+esc(d.year)+'" placeholder="2015"'+inv('year')+'>'+err('year','errYear')+'</div>'+
    '<div class="field"><label for="fkm">'+t('km')+'</label><input id="fkm" class="inp" data-f="km" inputmode="numeric" value="'+esc(d.km)+'" placeholder="120000"'+inv('km')+'>'+err('km','errKm')+'</div></div>'+
-   '<div class="two"><div class="field"><label for="ffuel">'+t('fuel')+'</label><select id="ffuel" class="inp" data-f="fuel"'+inv('fuel')+'><option value="">'+t('choose')+'</option>'+opt('petrol',t('petrol'),d.fuel)+opt('diesel',t('diesel'),d.fuel)+'</select>'+err('fuel','errFuel')+'</div>'+
-   '<div class="field"><label for="fgear">'+t('gear')+'</label><select id="fgear" class="inp" data-f="gear"'+inv('gear')+'><option value="">'+t('choose')+'</option>'+opt('manual',t('manual'),d.gear)+opt('automatic',t('automatic'),d.gear)+'</select>'+err('gear','errGear')+'</div></div>'+
-   '<div class="field"><label for="fcond">'+t('cond')+'</label><select id="fcond" class="inp" data-f="cond"'+inv('cond')+'>'+co+'</select>'+err('cond','errCond')+'</div></div>';}
+   dcards('fuel',t('fuel'),['petrol','diesel'],tl,d.fuel,'errFuel')+
+   dcards('gear',t('gear'),['manual','automatic'],tl,d.gear,'errGear')+
+   dcards('cond',t('cond'),CONDS,function(c){return t('c_'+c);},d.cond,'errCond')+
+   dcards('color',t('color')+O,COLORS,function(c){return t('k_'+c);},d.color)+
+   dcards('seats',t('seats')+O,['2','4','5','7','8','9+'],function(x){return x;},d.seats)+
+   dcards('doors',t('doors')+O,['2','3','4','5'],function(x){return x;},d.doors)+
+   '</div>';}
 
 function specsHTML(c){
   var n=0;function it(l,v){n++;return '<div><span>'+l+'</span><b>'+v+'</b></div>';}
@@ -4385,7 +4392,7 @@ app.addEventListener('click',function(e){
    case 'resetbf':S.bf={sub:''};render(true);break;
    case 'resetff':S.ff={sub:'',item:'',role:'',offer:'',pmin:'',pmax:''};render(true);break;
    case 'dpick':var dk=el.getAttribute('data-k');
-     if(dk==='stype'&&el.getAttribute('data-v')==='pro'&&S.user&&S.user.shop&&!S.draft.sname){S.draft.sname=S.user.shop.name;S.draft.saddr=S.draft.saddr||S.user.shop.market||'';}if(dk==='fsub'&&S.draft.fsub!==el.getAttribute('data-v')){S.draft.fitem='';S.draft.frole='';S.draft.fsize='';}S.draft[dk]=el.getAttribute('data-v');delete S.errs[dk];render(true);break;
+     if(dk==='stype'&&el.getAttribute('data-v')==='pro'&&S.user&&S.user.shop&&!S.draft.sname){S.draft.sname=S.user.shop.name;S.draft.saddr=S.draft.saddr||S.user.shop.market||'';}if(dk==='fsub'&&S.draft.fsub!==el.getAttribute('data-v')){S.draft.fitem='';S.draft.frole='';S.draft.fsize='';}if((dk==='brand'||dk==='vbrand')&&S.draft[dk]!==el.getAttribute('data-v')){S.draft[dk==='brand'?'model':'vmodel']='';}S.draft[dk]=el.getAttribute('data-v');delete S.errs[dk];render(true);break;
    case 'vkind':var vv=el.getAttribute('data-v');if(S.draft.vkind!==vv){S.draft.vkind=vv;S.draft.vbrand='';S.draft.vmodel='';}delete S.errs.vkind;render(true);break;
    case 'soon':toast(t('soonT'));break;
    case 'rmph':S.draft.photos.splice(+el.getAttribute('data-i'),1);render(true);break;
