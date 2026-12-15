@@ -645,6 +645,10 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 .reqline{font-weight:800;font-size:14px;padding:2px 2px 0}.reqline.miss{color:var(--danger)}.reqline.ok{color:var(--brand)}
 .hdr.hhome{position:sticky!important;top:0}
 .catovf{padding:12px 16px;border-top:1px solid var(--line);background:var(--surface)}#catsubov{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.rgrid .cattiles,.rgrid .typerow{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px 10px!important;margin:0!important;overflow:visible!important;flex-wrap:nowrap!important}
+.rgrid .ctile{flex:none!important;width:auto!important;scroll-snap-align:none!important;background:var(--surface);border:1.5px solid var(--brand);border-radius:18px;padding:8px 6px 12px;gap:8px;font-size:14px;line-height:1.2;justify-content:flex-start;min-width:0}
+.rgrid .ctile .ic{width:100%!important;height:auto!important;aspect-ratio:1/1;border:none!important;background:none!important;border-radius:16px!important;overflow:hidden}
+.rgrid .ctile .ic img,.rgrid .ctile .ic svg{width:100%!important;height:100%!important;border-radius:16px}
 </style>
 </head>
 <body>
@@ -3401,7 +3405,7 @@ V.recherche=function(){
   if(S.cat&&!typing&&!S.recPick&&typeRow()){
     /* sous-catégories en images (comme l'appli) */
     return '<div class="topbar"><button class="icon" data-a="recclose" aria-label="'+t('close')+'">'+svg(I.close,24)+'</button><h1 style="text-align:center;flex:1">'+cname(S.cat)+'</h1>'+homeLogo()+'</div>'+
-      '<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+srchBox()+typeRow()+'</div></div>'+tabs('recherche');
+      '<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+srchBox()+'<div class="rgrid">'+typeRow()+'</div></div></div>'+tabs('recherche');
   }
   if(S.cat||typing){
     /* résultats : filtres en haut et bouton pour enregistrer la recherche */
@@ -3417,7 +3421,7 @@ V.recherche=function(){
   var grid=CATS.map(function(c){return '<button class="ctile" data-a="cat" data-c="'+c.id+'"><span class="ic art">'+artSvg(c.id,64)+'</span><span>'+c[S.lang]+'</span></button>';}).join('');
   return '<div class="topbar"><span style="width:32px"></span><h1 style="text-align:center;flex:1">'+t('search')+'</h1>'+homeLogo()+'</div>'+
     '<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+srchBox()+
-    '<div id="rgrid" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">'+(S.lang==='ar'?'الفئات':'Catégories')+'</h2>'+
+    '<div id="rgrid" class="rgrid" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">'+(S.lang==='ar'?'الفئات':'Catégories')+'</h2>'+
     '<div class="cattiles" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">'+grid+'</div></div>'+
     '<div id="list"></div></div></div>'+tabs('recherche');};
 
