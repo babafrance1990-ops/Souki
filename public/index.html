@@ -1767,7 +1767,7 @@ function listHTML(){
   return listHTMLcore(r);}
 function listHTMLcore(r){
   if(S.homeSections&&!S.q&&!S.cat&&!gfCount()&&r.length)return sectionsHTML(r);
-  var head=(S.screen==='home'?'':'<div class="row between"><h2>'+(S.q||S.cat||S.city?(S.lang==='ar'?arCount(r.length,'result'):r.length+' '+t(r.length===1?'result1':'results')):t('recent'))+'</h2><label for="sort" class="srh">'+t('sortLbl')+'</label><select id="sort" class="sel"><option value="new"'+(S.sort==='new'?' selected':'')+'>'+t('sortNew')+'</option><option value="low"'+(S.sort==='low'?' selected':'')+'>'+t('sortLow')+'</option><option value="high"'+(S.sort==='high'?' selected':'')+'>'+t('sortHigh')+'</option></select></div>'+
+  var head=((S.screen==='home'||S.screen==='recherche')?'':'<div class="row between"><h2>'+(S.q||S.cat||S.city?(S.lang==='ar'?arCount(r.length,'result'):r.length+' '+t(r.length===1?'result1':'results')):t('recent'))+'</h2><label for="sort" class="srh">'+t('sortLbl')+'</label><select id="sort" class="sel"><option value="new"'+(S.sort==='new'?' selected':'')+'>'+t('sortNew')+'</option><option value="low"'+(S.sort==='low'?' selected':'')+'>'+t('sortLow')+'</option><option value="high"'+(S.sort==='high'?' selected':'')+'>'+t('sortHigh')+'</option></select></div>'+
    (S.q||S.cat||S.city?(searchSaved()?'<span class="meta" style="display:flex;align-items:center;gap:6px;font-weight:800;color:var(--brand)">'+svg(I.check,16,2.5)+t('searchIsSaved')+'</span>':'<button class="linkbtn" data-a="savesearch" style="color:var(--brand);text-decoration:none;display:flex;align-items:center;gap:6px;font-weight:800">'+svg(I.fav,16)+t('saveSearch')+'</button>'):''));
   if(!S.remote.filter(function(a){return a.status!=='sold';}).length)return '<div class="empty">'+svg(I.list,40)+'<div style="font-weight:800;color:var(--fg)">'+t('noAdsYet')+'</div><button class="btn primary" data-a="post">'+t('post')+'</button></div>';
   if(!r.length)return head+'<div class="empty">'+svg(I.search,40)+'<div>'+t('noRes')+'</div></div>';
@@ -1778,7 +1778,7 @@ function listHTMLcore(r){
 
 function tabs(active){
   function tb(id,ic,lbl){var n=id==='msgs'?unreadCount():id==='favs'?newTotal():0;return '<button class="tab" data-a="go" data-s="'+id+'"'+(id==='favs'?' data-ft="searches"':'')+(active===id?' aria-current="page"':'')+'><span class="tabic">'+svg(ic,24)+(n?'<span class="tabbadge">'+capN(n)+'</span>':'')+'</span>'+lbl+'</button>';}
-  return '<nav class="tabs" aria-label="'+t('navLbl')+'">'+tb('home',I.home,t('home'))+tb('favs',I.fav,t('favs'))+'<button class="tab post" data-a="post"><span class="fab">'+svg(I.plus,28,2.5)+'</span><span class="postlbl">'+t('post')+'</span></button>'+tb('msgs',I.chat,t('msgs'))+tb('account',I.user,t('account'))+'</nav>';}
+  return '<nav class="tabs" aria-label="'+t('navLbl')+'">'+tb('home',I.home,t('home'))+tb('recherche',I.search,t('search'))+'<button class="tab post" data-a="post"><span class="fab">'+svg(I.plus,28,2.5)+'</span><span class="postlbl">'+t('post')+'</span></button>'+tb('msgs',I.chat,t('msgs'))+tb('account',I.user,t('account'))+'</nav>';}
 
 function homeLogo(){return '<button class="tlogo" data-a="gohome" aria-label="'+t('home')+'"><img src="/icon-192.png?v=2" alt="" width="32" height="32"></button>';}
 function topbar(title,backTo){return '<div class="topbar"><button class="icon" data-a="go" data-s="'+(backTo||'home')+'" aria-label="'+t('back')+'">'+svg(S.lang==='ar'?I.chev:I.back,24)+'</button><h1>'+title+'</h1>'+homeLogo()+'</div>';}
@@ -2772,7 +2772,7 @@ function loadMoreAds(gen){if(gen!==adsGen||!S.remote.length)return;var last=S.re
   api('GET','ads?limit=200&before='+last).then(function(d){if(gen!==adsGen)return;var seen={};S.remote.forEach(function(a){seen[a.id]=1;});
     (d.ads||[]).forEach(function(a){if(!seen[a.id])S.remote.push(a);});refreshMine();
     var typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-    if(!typing&&(S.screen==='home'||S.screen==='user'||S.screen==='favs'))render(true);
+    if(!typing&&(S.screen==='home'||S.screen==='recherche'||S.screen==='user'||S.screen==='favs'))render(true);
     if(d.more)setTimeout(function(){loadMoreAds(gen);},400);}).catch(function(){});}
 function saveFavs(){save('favs',S.favs);if(S.user)api('PUT','me',{favs:S.favs}).catch(function(){});}
 function setUser(u,merge){
@@ -2819,7 +2819,7 @@ function doLogin(){
   }).catch(function(e){S.busy=false;L.err=t({exists:'e_exists',nouser:'e_nouser',badpass:'e_badpass',locked:'e_locked',blocked:'e_blocked',phone:'errPhone',pass_short:'errPass',pin_format:'e_pin_format',pin_weak:'e_pin_weak',name:'errName'}[e.code]||'netErr');render();});}
 var lastPoll=0;setInterval(function(){if(!S.user||document.hidden)return;var fast=S.screen==='chat'||S.screen==='msgs';if(Date.now()-lastPoll>=(fast?10000:60000)){lastPoll=Date.now();loadConvs();}},5000);
 document.addEventListener('visibilitychange',function(){if(document.hidden)return;loadConvs();
-  if(S.screen==='home'&&!S.sfocus)loadAds().then(function(){if(S.screen==='home'&&!S.sfocus)render(true);});});
+  if((S.screen==='home'||S.screen==='recherche')&&!S.sfocus)loadAds().then(function(){if((S.screen==='home'||S.screen==='recherche')&&!S.sfocus)render(true);});});
 
 // Catégorie proposée d'après le titre ou la description (comme l'appli, src/catSuggest.js) :
 // mots connus d'abord (gratuit), sinon l'IA du serveur (3 fois au plus par annonce)
@@ -3393,9 +3393,11 @@ function searchLabel(s){var p=[];if(s.q)p.push('« '+s.q+' »');if(s.cat)p.push(
 function countFor(s){var b={q:S.q,cat:S.cat,city:S.city,hood:S.hood};S.q=s.q||'';S.cat=s.cat||'';S.city=s.city||'';S.hood=s.hood||'';var n=filtered().length;S.q=b.q;S.cat=b.cat;S.city=b.city;S.hood=b.hood;return n;}
 function backBtn(to){return '<button class="icon" data-a="go" data-s="'+to+'" aria-label="'+t('back')+'">'+svg(S.lang==='ar'?I.chev:I.back,24)+'</button>';}
 
+V.recherche=function(){var r=V.home();var i=r.lastIndexOf('<nav class="tabs"');return r.slice(0,i)+tabs('recherche');};
+
 V.favs=function(){
   var ft=S.ftab||'searches';
-  var head='<div class="topbar"><span style="width:32px"></span><h1 style="text-align:center;flex:1">'+t('myFavs')+'</h1>'+homeLogo()+'</div>'+
+  var head=topbar(t('myFavs'),'account')+
     '<div class="ftabs" role="tablist">'+['ads','searches','seen','sellers'].map(function(k){return '<button role="tab" data-a="ftab" data-v="'+k+'" aria-selected="'+(ft===k)+'">'+(k==='seen'?(S.lang==='ar'?'شاهدتها':'Vus'):t({ads:'ftAds',searches:'ftSearch',sellers:'ftSellers'}[k]))+'</button>';}).join('')+'</div>';
   var body='';
   if(ft==='ads'){
@@ -3425,7 +3427,7 @@ V.favs=function(){
       :'<div class="empty">'+svg(I.users,40)+'<div>'+t(S.user?'noSellers':'noMsgLogin')+'</div>'+(S.user?'':'<button class="btn primary" data-a="go" data-s="login">'+t('login')+'</button>')+'</div>';
   }
   var cs=ft==='searches'?'<button class="btn primary screate" data-a="createsearch">'+svg(I.search,20)+t('createSearch')+'</button>':'';
-  return head+'<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+body+'</div></div>'+cs+tabs('favs');};
+  return head+'<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+body+'</div></div>'+cs+tabs('account');};
 
 function adThumbSmall(a){var c=cat(a.cat||'autre'),ph=a.photos&&a.photos[0];return ph&&!S.eco?'<img alt="" src="'+ph+'">':'<span style="color:'+c.c+'">'+svg(ICONS[a.dev?'tel':(a.cat||'autre')]||I.list,30,1.5)+'</span>';}
 function dayLabel(ts){var d=new Date(ts),n=new Date(),y=new Date(Date.now()-86400000);
@@ -3542,7 +3544,7 @@ V.account=function(){
    (u.verified?'<div style="font-size:13px;font-weight:800;display:flex;align-items:center;gap:4px">'+svg(I.check,14,2.5)+t('verifiedB')+'</div>':'')+
    (u.admin?'<div style="font-size:13px;font-weight:800;color:var(--gold);display:flex;align-items:center;gap:4px">'+svg(I.shield,14,2.5)+t('adminBadge')+'</div>':'')+'</div>'+
    svg(S.lang==='ar'?I.back:I.chev,22)+'</button></header>'+
-   '<div class="sec" style="gap:14px">'+(u.admin?'<button class="admbtn" data-a="go" data-s="admin">'+svg(I.shield,22)+'<span>'+t('admin')+'</span>'+svg(S.lang==='ar'?I.back:I.chev,18)+'</button>':'')+credsBox()+verifyBox()+'<div class="stats">'+st('myads',nOn,t('stAds'))+st('favs',S.favs.length,t('stFavs'))+st('msgs',S.convs.length,t('stConvs'))+'</div>'+
+   '<div class="sec" style="gap:14px">'+(u.admin?'<button class="admbtn" data-a="go" data-s="admin">'+svg(I.shield,22)+'<span>'+t('admin')+'</span>'+svg(S.lang==='ar'?I.back:I.chev,18)+'</button>':'')+credsBox()+verifyBox()+'<div class="stats">'+st('myads',nOn,t('stAds'))+'<button class="stat" data-a="myfavs"><b>'+S.favs.length+'</b>'+t('stFavs')+'</button>'+st('msgs',S.convs.length,t('stConvs'))+'</div>'+
    (u.recruiter&&!u.admin?'<button class="admbtn" data-a="go" data-s="recruit">'+svg(I.users||I.user,22)+'<span>'+rt('rcT')+'</span>'+svg(S.lang==='ar'?I.back:I.chev,18)+'</button>':'')+
    (!u.admin&&S.admins===0?'<p class="meta" style="margin:0">'+t('noAdminCfg')+'</p>':'')+
    // « Mon activité » simplifié : favoris, recherches et « vus récemment » sont dans l'onglet Favoris, les messages dans leur onglet
@@ -4107,11 +4109,11 @@ function render(keepScroll){
   var fsb=app.querySelector('.fsbody'),fst=fsb?fsb.scrollTop:0,fsOpen=!!fsb;
   document.documentElement.lang=S.lang;document.documentElement.setAttribute('translate','no');app.dir=S.lang==='ar'?'rtl':'ltr';
   var oldLogo=app.querySelector('.vmimg');
-  app.innerHTML=V[S.screen]()+sheetHTML()+(S.screen==='home'?fsheetHTML():'')+(S.langPick?langPickHTML():'')+termsHTML();
+  app.innerHTML=V[S.screen]()+sheetHTML()+((S.screen==='home'||S.screen==='recherche')?fsheetHTML():'')+(S.langPick?langPickHTML():'')+termsHTML();
   if(oldLogo){var nl=app.querySelector('.vmimg');if(nl&&nl.getAttribute('src')===oldLogo.getAttribute('src'))nl.parentNode.replaceChild(oldLogo,nl);}
   if(fsOpen){var fsb2=app.querySelector('.fsbody');if(fsb2){fsb2.scrollTop=fst;fsb2.parentNode.classList.add('again');}}
-  if(S.screen==='home')catBarInit();
-  if(S.screen==='home'){if(S.sfocus){var qi=app.querySelector('#q');if(qi){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length);}catch(er){}}}updateSugg();}
+  if((S.screen==='home'||S.screen==='recherche'))catBarInit();
+  if((S.screen==='home'||S.screen==='recherche')){if(S.sfocus){var qi=app.querySelector('#q');if(qi){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length);}catch(er){}}}updateSugg();}
   if(S.screen==='post'){splitPostForm();subIcons();saveDraftSoon();rcBanner();}
   homeHist();
   if(S.screen==='detail'&&S.adList){var alb=app.querySelector('#albody');if(alb){if(S.adList.go!=null){var tg=alb.children[S.adList.go];S.adList.go=null;if(tg)setTimeout(function(){alb.scrollTop=tg.offsetTop-8;},0);}else alb.scrollTop=S.adList.top||0;alb.addEventListener('scroll',function(){if(S.adList)S.adList.top=alb.scrollTop;},{passive:true});}}
@@ -4228,7 +4230,8 @@ app.addEventListener('click',function(e){
    case 'saveprof':var PR=S.profForm;if(!PR.name.trim()){PR.err=true;render(true);break;}
      api('PUT','me',{name:PR.name.trim(),city:PR.city}).then(function(d){setUser(d.user);return loadAds();}).then(function(){S.profForm=null;toast(t('profSaved'));go('account');}).catch(function(){toast(t('netErr'));});break;
    case 'go-favs':go('favs');break;
-   case 'open':(function(){var fl=S.screen==='home'?filtered().map(function(x){return x.id;}):[];if(fl.indexOf(id)>-1)S.navIds=fl;else if(!(S.navIds||[]).some(function(x){return x===id;}))S.navIds=[];})();S.id=id;(function(){var oa=byId(id);if(oa&&S.user&&oa.owner===S.user.id)loadAdStats(id);else pingAd(id,'view');})();S.seen=[id].concat(S.seen.filter(function(x){return x!==id;})).slice(0,20);save('seen',S.seen);go('detail');break;
+   case 'myfavs':S.ftab='ads';go('favs');break;
+   case 'open':(function(){var fl=(S.screen==='home'||S.screen==='recherche')?filtered().map(function(x){return x.id;}):[];if(fl.indexOf(id)>-1)S.navIds=fl;else if(!(S.navIds||[]).some(function(x){return x===id;}))S.navIds=[];})();S.id=id;(function(){var oa=byId(id);if(oa&&S.user&&oa.owner===S.user.id)loadAdStats(id);else pingAd(id,'view');})();S.seen=[id].concat(S.seen.filter(function(x){return x!==id;})).slice(0,20);save('seen',S.seen);go('detail');break;
    case 'cat':S.refOpen=false;var ncat=el.getAttribute('data-c');if(ncat!==S.cat){S.mf.type='';S.mf.brand='';S.mf.storageMin='';S.hf.sub='';S.hf.item='';S.hf.small='';}S.cat=ncat;S.showCats=false;render(true);break;
    case 'showcats':S.showCats=true;render(true);break;
    case 'lang':var osn=S.shopName;S.lang=S.lang==='fr'?'ar':'fr';save('lang',S.lang);applySampleLang();
@@ -4533,7 +4536,7 @@ app.addEventListener('focusout',function(e){if(e.target.id==='q'){setTimeout(fun
 app.addEventListener('mousedown',function(e){if(e.target.closest('#sugg'))e.preventDefault();});
 // Accueil : en descendant, la ligne du logo et de la ville se replie ; elle revient en remontant ou tout en haut
 var hLastY=0,hLock=0;
-app.addEventListener('scroll',function(e){var el=e.target;if(S.screen!=='home'||!el.classList||!el.classList.contains('scroll'))return;
+app.addEventListener('scroll',function(e){var el=e.target;if(!(S.screen==='home'||S.screen==='recherche')||!el.classList||!el.classList.contains('scroll'))return;
   var y=el.scrollTop,dy=y-hLastY,c=S.hcol;
   if(y<60)c=false;else if(dy>10)c=true;else if(dy<-10)c=false;
   if(Math.abs(dy)>10||y<60)hLastY=y;
@@ -5563,7 +5566,7 @@ window.addEventListener('popstate',function(){
   // Retour par glissement vers la droite, n'importe où sur l'écran (comme l'application Claude).
   // La page suit le doigt et laisse voir la page précédente en dessous.
   var iosBrowser=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
-  var SAFE={home:1,favs:1,msgs:1,account:1,myads:1,user:1,detail:1,searches:1};
+  var SAFE={home:1,recherche:1,favs:1,msgs:1,account:1,myads:1,user:1,detail:1,searches:1};
   var sx=0,sy=0,dx=0,dy=0,t0=0,state=0,under=null,w=0,rtl=false; // state: 0 rien, 1 en attente, 2 glissement, -1 annulé
   function scrollsX(el){for(var n=el;n&&n!==app;n=n.parentElement){
       if(n.matches&&n.matches('input,textarea,select,video,audio,.hrow,.mchips,.photos,.cattiles,.vbar,.gal'))return true;
