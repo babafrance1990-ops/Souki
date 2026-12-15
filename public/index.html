@@ -678,6 +678,15 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 .subhead h2{margin:0;font-size:21px;font-weight:900;flex:1;min-width:0;text-align:start}
 .backbig{display:inline-flex;align-items:center;gap:6px;flex:none;border:2px solid var(--brand);background:var(--surface);color:var(--brand);border-radius:999px;padding:9px 16px;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
 .backbig svg{flex:none}
+.acccard{display:flex;align-items:center;gap:14px;width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:22px;padding:16px;text-align:start;font:inherit;color:var(--fg);cursor:pointer}
+.accinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.accinfo>b{font-size:19px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vline{display:inline-flex;align-items:center;gap:5px;font-size:14px;color:var(--muted);font-weight:600}
+.vline.ok{color:var(--brand)}
+.vline.gold{color:#B7791F;font-weight:800}
+.vbanner{border:2px solid #8B5E0B;background:var(--warn-bg);border-radius:18px;padding:12px}
+.logoutbtn{width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:16px;color:var(--danger);font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+.item-sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;font-weight:700}
 </style>
 </head>
 <body>
@@ -3612,23 +3621,28 @@ V.account=function(){
     var ben=['acctB1','acctB2','acctB3','acctB4'].map(function(k){return '<div class="row" style="gap:10px"><span style="color:var(--brand)">'+svg(I.check,20,2.5)+'</span><span>'+t(k)+'</span></div>';}).join('');
     return topbar(t('account'),'home')+'<div class="scroll"><div class="sec" style="gap:14px"><div class="box" style="flex-direction:column;align-items:stretch;gap:12px"><div style="font-size:17px;font-weight:800;line-height:1.35">'+t('acctIntro')+'</div>'+ben+
      '<button class="btn primary wide" data-a="go" data-s="login">'+t('login')+'</button></div>'+settings+'</div></div>'+tabs('account');}
-  var u=S.user,nOn=S.mine.filter(function(a){return a.status!=='sold';}).length;
-  function st(s,n,l){return '<button class="stat" data-a="go" data-s="'+s+'"><b>'+n+'</b>'+l+'</button>';}
-  // Toute la carte du haut (photo, nom, numéro, badges) est un seul bouton → modifier mon profil
-  return '<div class="scroll"><header class="hdr" style="padding:0"><button class="accbtn" data-a="go" data-s="profile" aria-label="'+t('editProfile')+'"><span class="avatar" style="width:60px;height:60px;border-radius:30px;background:var(--gold);color:var(--gold-fg);font-size:24px;flex:none">'+avHTML(u.name,u.avatar)+'</span>'+
-   '<div style="flex:1;min-width:0"><div style="font-size:19px;font-weight:700">'+esc(u.name)+'</div><div style="opacity:.9;font-size:14px" dir="ltr">+222 '+esc(u.phone)+'</div>'+
-   (u.since?'<div style="opacity:.9;font-size:13px">'+t('since').replace('{d}',monthYear(u.since))+'</div>':'')+
-   (u.shop?'<div style="font-size:13px;font-weight:800;color:var(--gold);display:flex;align-items:center;gap:4px">'+svg(u.shop.verified?I.check:I.shop2,14,2.5)+shopLbl(u.shop)+'</div>':'')+
-   (u.verified?'<div style="font-size:13px;font-weight:800;display:flex;align-items:center;gap:4px">'+svg(I.check,14,2.5)+t('verifiedB')+'</div>':'')+
-   (u.admin?'<div style="font-size:13px;font-weight:800;color:var(--gold);display:flex;align-items:center;gap:4px">'+svg(I.shield,14,2.5)+t('adminBadge')+'</div>':'')+'</div>'+
-   svg(S.lang==='ar'?I.back:I.chev,22)+'</button></header>'+
-   '<div class="sec" style="gap:14px">'+(u.admin?'<button class="admbtn" data-a="go" data-s="admin">'+svg(I.shield,22)+'<span>'+t('admin')+'</span>'+svg(S.lang==='ar'?I.back:I.chev,18)+'</button>':'')+credsBox()+verifyBox()+'<div class="stats">'+st('myads',nOn,t('stAds'))+'<button class="stat" data-a="myfavs"><b>'+S.favs.length+'</b>'+t('stFavs')+'</button>'+st('msgs',S.convs.length,t('stConvs'))+'</div>'+
-   (u.recruiter&&!u.admin?'<button class="admbtn" data-a="go" data-s="recruit">'+svg(I.users||I.user,22)+'<span>'+rt('rcT')+'</span>'+svg(S.lang==='ar'?I.back:I.chev,18)+'</button>':'')+
-   (!u.admin&&S.admins===0?'<p class="meta" style="margin:0">'+t('noAdminCfg')+'</p>':'')+
-   // « Mon activité » simplifié : favoris, recherches et « vus récemment » sont dans l'onglet Favoris, les messages dans leur onglet
-   '<h2>'+t('myAds')+'</h2><div class="list">'+row('go',I.list,t('myAds'),S.mine.length,' data-s="myads"')+row('go',I.list,t('bulkT'),'',' data-s="bulk"')+row('openuser',I.user,t('myPublic'),null,' data-id="'+esc(u.id)+'"')+'</div>'+
-   (!u.admin&&!u.recruiter?'<div class="box" style="gap:10px;align-items:flex-start">'+svg(I.users||I.user,22)+'<div style="flex:1;min-width:0"><b>'+rt('tpOpt')+'</b><div class="meta">'+rt('tpOptHelp')+'</div></div><button type="button" class="switch'+(u.teamok!==false?' on':'')+'" role="switch" aria-checked="'+(u.teamok!==false)+'" aria-label="'+rt('tpOpt')+'" data-a="teamok"><span></span></button></div>':'')+
-   settings+'<p class="demo" style="padding:0">'+t('localNote')+'</p></div></div>'+tabs('account');};
+  var u=S.user,ar=S.lang==='ar',cb=function(fr,arb){return ar?arb:fr;};
+  var MEGA='<path d="M3 10v4h3l8 4V6L6 10z"/><path d="M17 9a4 4 0 0 1 0 6"/>',INFO='<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>';
+  /* carte profil : un seul bouton → modifier mon profil (comme l'appli) */
+  var head='<button class="acccard" data-a="go" data-s="profile" aria-label="'+t('editProfile')+'"><span class="avatar" style="width:56px;height:56px;border-radius:28px;background:var(--brand);color:#fff;font-size:24px;flex:none">'+avHTML(u.name,u.avatar)+'</span>'+
+    '<span class="accinfo"><b>'+esc(u.name)+'</b><span dir="ltr" class="meta" style="font-size:15px">+222 '+esc(u.phone)+'</span>'+
+    '<span class="vline'+(u.verified?' ok':'')+'">'+svg(I.check,14,2.5)+cb(u.verified?'Numéro vérifié':'Numéro non vérifié',u.verified?'رقم موثّق':'رقم غير مؤكَّد')+'</span>'+
+    (u.admin?'<span class="vline gold">'+svg(I.shield,14,2.5)+t('adminBadge')+'</span>':'')+
+    (u.since?'<span class="meta">'+t('since').replace('{d}',monthYear(u.since))+'</span>':'')+'</span>'+svg(ar?I.back:I.chev,22)+'</button>';
+  /* bandeau « numéro non vérifié » : le bouton de vérification du site, dans le bandeau */
+  var vb=verifyBox();
+  var banner=(!u.verified&&vb)?'<div class="vbanner">'+vb+'</div>':'';
+  var adm=u.admin?'<button class="admbtn" data-a="go" data-s="admin">'+svg(I.shield,22)+'<span>'+t('admin')+'</span>'+svg(ar?I.back:I.chev,18)+'</button>':'';
+  var main='<div class="list">'+row('go',MEGA,cb('Mes annonces et ma boutique','إعلاناتي ومتجري'),null,' data-s="myads"')+row('myfavs',I.fav,cb('Favoris','المفضلة'))+row('mysearch',I.bell,cb('Recherches et alertes','عمليات البحث والتنبيهات'))+
+    row('go',I.list,t('bulkT'),null,' data-s="bulk"')+row('openuser',I.user,t('myPublic'),null,' data-id="'+esc(u.id)+'"')+'</div>';
+  var more='<h2>'+cb('Plus','المزيد')+'</h2><div class="list">'+row('abopen',INFO,cb('À propos et contact','عن بيعلي والتواصل معنا'),null,' data-b="account"')+'</div>';
+  var acc='<h2>'+cb('Mon compte','حسابي')+'</h2><div class="list">'+row('go',IC_BAN,t('blkT'),null,' data-s="blocks"')+row('go',IC_TRASH,t('daT'),null,' data-s="delacc" style="color:var(--danger,#9A3412)"')+'</div>';
+  var logout='<button class="logoutbtn" data-a="logout">'+t('logout')+'</button>';
+  /* préférences (langue, économie de données, compte pro, équipe) : en bas, comme les réglages */
+  var prefs='<h2>'+t('settingsT')+'</h2><div class="list">'+row('lang',I.globe,t('lang')+' : '+(S.lang==='fr'?'Français':'العربية'))+row('eco',I.wifi,t('eco')+' : '+t(S.eco?'ecoOn':'ecoOff'))+
+    row('pro',I.shop2,t('pro'))+(u.recruiter&&!u.admin?row('go',I.users||I.user,rt('rcT'),null,' data-s="recruit"'):'')+
+    (!u.admin&&!u.recruiter?'<div class="item-sw"><span>'+rt('tpOpt')+'</span><button type="button" class="switch'+(u.teamok!==false?' on':'')+'" role="switch" aria-checked="'+(u.teamok!==false)+'" aria-label="'+rt('tpOpt')+'" data-a="teamok"><span></span></button></div>':'')+'</div>';
+  return '<div class="scroll"><div class="sec" style="gap:14px;padding-top:12px">'+head+banner+adm+credsBox()+main+more+acc+logout+prefs+(!u.admin&&S.admins===0?'<p class="meta" style="margin:0">'+t('noAdminCfg')+'</p>':'')+'<p class="demo" style="padding:0">'+t('localNote')+'</p></div></div>'+tabs('account');};
 
 V.myads=function(){
   if(!S.user){S.screen='account';return V.account();}
@@ -4310,6 +4324,7 @@ app.addEventListener('click',function(e){
      api('PUT','me',{name:PR.name.trim(),city:PR.city}).then(function(d){setUser(d.user);return loadAds();}).then(function(){S.profForm=null;toast(t('profSaved'));go('account');}).catch(function(){toast(t('netErr'));});break;
    case 'go-favs':go('favs');break;
    case 'myfavs':S.ftab='ads';go('favs');break;
+   case 'mysearch':S.ftab='searches';go('favs');break;
    case 'open':(function(){var fl=(S.screen==='home'||S.screen==='recherche')?filtered().map(function(x){return x.id;}):[];if(fl.indexOf(id)>-1)S.navIds=fl;else if(!(S.navIds||[]).some(function(x){return x===id;}))S.navIds=[];})();S.id=id;(function(){var oa=byId(id);if(oa&&S.user&&oa.owner===S.user.id)loadAdStats(id);else pingAd(id,'view');})();S.seen=[id].concat(S.seen.filter(function(x){return x!==id;})).slice(0,20);save('seen',S.seen);go('detail');break;
    case 'recup':S.cat=recUp();S.recPick=false;S.refOpen=false;render(true);break;
    case 'recall':S.recPick=true;S.refOpen=false;render(true);break;
