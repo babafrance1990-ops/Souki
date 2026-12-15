@@ -3643,9 +3643,10 @@ V.account=function(){
   var acc='<h2>'+cb('Mon compte','حسابي')+'</h2><div class="list">'+row('go',IC_BAN,t('blkT'),null,' data-s="blocks"')+row('go',IC_TRASH,t('daT'),null,' data-s="delacc" style="color:var(--danger,#9A3412)"')+'</div>';
   var logout='<button class="logoutbtn" data-a="logout">'+t('logout')+'</button>';
   /* préférences (langue, économie de données, compte pro, équipe) : en bas, comme les réglages */
-  var prefs='<h2>'+t('settingsT')+'</h2><div class="list">'+row('lang',I.globe,t('lang')+' : '+(S.lang==='fr'?'Français':'العربية'))+row('eco',I.wifi,t('eco')+' : '+t(S.eco?'ecoOn':'ecoOff'))+
-    row('pro',I.shop2,t('pro'))+(u.recruiter&&!u.admin?row('go',I.users||I.user,rt('rcT'),null,' data-s="recruit"'):'')+
-    (!u.admin&&!u.recruiter?'<div class="item-sw"><span>'+rt('tpOpt')+'</span><button type="button" class="switch'+(u.teamok!==false?' on':'')+'" role="switch" aria-checked="'+(u.teamok!==false)+'" aria-label="'+rt('tpOpt')+'" data-a="teamok"><span></span></button></div>':'')+'</div>';
+  /* réglages supprimés du compte : langue, économie de données, compte pro (seuls restent les liens équipe/recrutement s'ils existent) */
+  var rest=(u.recruiter&&!u.admin?row('go',I.users||I.user,rt('rcT'),null,' data-s="recruit"'):'')+
+    (!u.admin&&!u.recruiter?'<div class="item-sw"><span>'+rt('tpOpt')+'</span><button type="button" class="switch'+(u.teamok!==false?' on':'')+'" role="switch" aria-checked="'+(u.teamok!==false)+'" aria-label="'+rt('tpOpt')+'" data-a="teamok"><span></span></button></div>':'');
+  var prefs=rest?'<div class="list">'+rest+'</div>':'';
   return '<div class="scroll"><div class="sec" style="gap:14px;padding-top:12px">'+head+banner+adm+credsBox()+main+more+acc+logout+prefs+(!u.admin&&S.admins===0?'<p class="meta" style="margin:0">'+t('noAdminCfg')+'</p>':'')+'<p class="demo" style="padding:0">'+t('localNote')+'</p></div></div>'+tabs('account');};
 
 V.myads=function(){
