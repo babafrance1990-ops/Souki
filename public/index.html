@@ -3437,11 +3437,12 @@ function backBtn(to){return '<button class="icon" data-a="go" data-s="'+to+'" ar
 function grpSub(){var g=grpById(S.cat);if(!g||g.cats.length<2)return '';
   return '<div class="cattiles"><button class="ctile" data-a="recall" data-c="'+g.id+'"><span class="ic art">'+grpArt(g,64)+'</span><span>'+(S.lang==='ar'?'الكل':'Tout')+'</span></button>'+
     g.cats.map(function(c){var x=cat(c);return '<button class="ctile" data-a="cat" data-c="'+c+'"><span class="ic art">'+artSvg(c,64)+'</span><span>'+String(x[S.lang]).replace(/&shy;|\u00ad/g,'')+'</span></button>';}).join('')+'</div>';}
+function recUp(){var g=grpOf(S.cat);return g&&g.cats.length>1&&S.cat!==g.id?g.id:'';}
 V.recherche=function(){
   var typing=!!S.q.trim();
   if(S.cat&&!typing&&!S.recPick&&(typeRow()||grpSub())){
     /* sous-catégories en images (comme l'appli) */
-    return '<div class="topbar"><button class="icon" data-a="recclose" aria-label="'+t('close')+'">'+svg(I.close,24)+'</button><h1 style="text-align:center;flex:1">'+cname(S.cat)+'</h1>'+homeLogo()+'</div>'+
+    return '<div class="topbar"><button class="icon" data-a="recclose" aria-label="'+t('close')+'">'+svg(I.close,24)+'</button><h1 style="text-align:center;flex:1">'+cname(S.cat)+'</h1>'+'<button class="linkbtn" data-a="recup" style="color:var(--brand);font-weight:800">'+(S.lang==='ar'?'رجوع':'Retour')+'</button>'+'</div>'+
       '<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+srchBox()+'<div class="rgrid">'+(typeRow()||grpSub())+'</div></div></div>'+tabs('recherche');
   }
   if(S.cat||typing){
@@ -4300,6 +4301,7 @@ app.addEventListener('click',function(e){
    case 'go-favs':go('favs');break;
    case 'myfavs':S.ftab='ads';go('favs');break;
    case 'open':(function(){var fl=(S.screen==='home'||S.screen==='recherche')?filtered().map(function(x){return x.id;}):[];if(fl.indexOf(id)>-1)S.navIds=fl;else if(!(S.navIds||[]).some(function(x){return x===id;}))S.navIds=[];})();S.id=id;(function(){var oa=byId(id);if(oa&&S.user&&oa.owner===S.user.id)loadAdStats(id);else pingAd(id,'view');})();S.seen=[id].concat(S.seen.filter(function(x){return x!==id;})).slice(0,20);save('seen',S.seen);go('detail');break;
+   case 'recup':S.cat=recUp();S.recPick=false;S.refOpen=false;render(true);break;
    case 'recall':S.recPick=true;S.refOpen=false;render(true);break;
    case 'cat':S.recPick=false;S.refOpen=false;var ncat=el.getAttribute('data-c');if(ncat!==S.cat){S.mf.type='';S.mf.brand='';S.mf.storageMin='';S.hf.sub='';S.hf.item='';S.hf.small='';}S.cat=ncat;S.showCats=false;render(true);break;
    case 'showcats':S.showCats=true;render(true);break;
