@@ -3453,23 +3453,23 @@ function backBtn(to){return '<button class="icon" data-a="go" data-s="'+to+'" ar
 function grpSub(){var g=grpById(S.cat);if(!g||g.cats.length<2)return '';
   return '<div class="cattiles"><button class="ctile" data-a="recall" data-c="'+g.id+'"><span class="ic art">'+grpArt(g,64)+'</span><span>'+(S.lang==='ar'?'الكل':'Tout')+'</span></button>'+
     g.cats.map(function(c){var x=cat(c);return '<button class="ctile" data-a="cat" data-c="'+c+'"><span class="ic art">'+artSvg(c,64)+'</span><span>'+String(x[S.lang]).replace(/&shy;|\u00ad/g,'')+'</span></button>';}).join('')+'</div>';}
+/* bouton Retour + nom de l'étape, sous la barre de recherche (même dans tout le parcours) */
+function subHead(act,name){var ar=S.lang==='ar',chev=ar?'<path d="M9 6l6 6-6 6"/>':'<path d="M15 6l-6 6 6 6"/>';
+  return '<div class="subhead"><button type="button" class="backbig" data-a="'+act+'">'+(ar?'':svg(chev,22,2.4))+'<span>'+(ar?'رجوع':'Retour')+'</span>'+(ar?svg(chev,22,2.4):'')+'</button><h2>'+name+'</h2></div>';}
 function recUp(){var g=grpOf(S.cat);return g&&g.cats.length>1&&S.cat!==g.id?g.id:'';}
 V.recherche=function(){
   var typing=!!S.q.trim();
   if(S.cat&&!typing&&!S.recPick&&(typeRow()||grpSub())){
     /* sous-catégories en images (comme l'appli) */
-    var ar=S.lang==='ar',chev=ar?'<path d="M9 6l6 6-6 6"/>':'<path d="M15 6l-6 6 6 6"/>';
     return '<div class="topbar"><button class="icon" data-a="recclose" aria-label="'+t('close')+'">'+svg(I.close,24)+'</button><h1 style="text-align:center;flex:1">'+t('search')+'</h1>'+homeLogo()+'</div>'+
-      '<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+srchBox()+
-      '<div class="subhead"><button type="button" class="backbig" data-a="recup">'+(ar?'':svg(chev,22,2.4))+'<span>'+(ar?'رجوع':'Retour')+'</span>'+(ar?svg(chev,22,2.4):'')+'</button><h2>'+cname(S.cat)+'</h2></div>'+
+      '<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+srchBox()+subHead('recup',cname(S.cat))+
       '<div class="rgrid">'+(typeRow(true)||grpSub())+'</div></div></div>'+tabs('recherche');
   }
   if(S.cat||typing){
     /* résultats : filtres en haut et bouton pour enregistrer la recherche */
     var saved=searchSaved();
-    return '<div class="topbar"><button class="icon" data-a="recclose" aria-label="'+t('close')+'">'+svg(I.close,24)+'</button><h1 style="text-align:center;flex:1">'+(S.cat?cname(S.cat):t('search'))+'</h1>'+
-      (S.cat?'<button class="linkbtn" data-a="recback" style="color:var(--brand);font-weight:800">'+(S.lang==='ar'?'رجوع':'Retour')+'</button>':homeLogo())+'</div>'+
-      '<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+srchBox()+
+    return '<div class="topbar"><button class="icon" data-a="recclose" aria-label="'+t('close')+'">'+svg(I.close,24)+'</button><h1 style="text-align:center;flex:1">'+t('search')+'</h1>'+homeLogo()+'</div>'+
+      '<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+srchBox()+(S.cat?subHead('recback',cname(S.cat)):'')+
       (S.cat?'<div class="row" style="gap:10px"><button class="refbtn" data-a="openfs" style="flex:1;justify-content:center">'+(S.lang==='ar'?'فلاتر':'Filtres')+'</button>'+
       (saved?'<span class="meta" style="font-weight:800;color:var(--brand);align-self:center">'+svg(I.check,16,2.5)+' '+t('searchIsSaved')+'</span>':'<button class="refbtn" data-a="savesearch" style="flex:1;justify-content:center">'+svg(I.fav,18)+t('saveSearch')+'</button>')+'</div>':'')+
       (S.cat&&S.refOpen?catPanelHTML():'')+'<div id="list">'+listHTML()+'</div></div></div>'+tabs('recherche');
