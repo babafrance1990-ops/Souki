@@ -674,6 +674,10 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 @keyframes splPulse{0%{transform:scale(1)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
 @keyframes splOut{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.12);visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#splash,#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+.subhead{display:flex;align-items:center;gap:12px}
+.subhead h2{margin:0;font-size:21px;font-weight:900;flex:1;min-width:0;text-align:start}
+.backbig{display:inline-flex;align-items:center;gap:6px;flex:none;border:2px solid var(--brand);background:var(--surface);color:var(--brand);border-radius:999px;padding:9px 16px;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.backbig svg{flex:none}
 </style>
 </head>
 <body>
@@ -2118,13 +2122,13 @@ function servFilters(){var sf=S.svf,any=sf.sub||sf.offer||sf.pmin||sf.pmax;
 var TYPE_ROW={auto:['cf','kind',function(){return VKINDS;},'vk_'],multi:['mf','type',function(){return EL_TYPES;},'mt_'],phone:['mf','type',function(){return PH_TYPES;},'mt_'],menager:['hf','item',function(){return EL_ITEMS;},'hi_'],immo:['rf','kind',function(){return kindsFor(S.rf.mode);},'k2_'],
   anim:['af','species',function(){return SPECIES;},'sp_'],maison:['hf','sub',function(){return HSUBS;},'hs_'],mode:['of','sub',function(){return MOSUBS;},'ms_'],
   alim:['lf','sub',function(){return ALSUBS;},'al_'],equip:['qf','sub',function(){return EQSUBS;},'eq_'],beaute:['bf','sub',function(){return BSUBS;},'bs_'],serv:['svf','sub',function(){return SSUBS;},'ss_'],fam:['ff','sub',function(){return FSUBS;},'fs_'],job:['jf','offer',function(){return ['offer','demand'];},'jos_','P'],covoit:['vf','type',function(){return ['offer','demand'];},'tt_']};
-function typeRow(){var c=TYPE_ROW[S.cat];if(!c)return '';var st=c[0],k=c[1],cur=(S[st]&&S[st][k])||'',col=(CATS.filter(function(x){return x.id===S.cat;})[0]||{}).c;
+function typeRow(all){var c=TYPE_ROW[S.cat];if(!c)return '';var st=c[0],k=c[1],cur=(S[st]&&S[st][k])||'',col=(CATS.filter(function(x){return x.id===S.cat;})[0]||{}).c;
   function tile(v,lbl,icon,art,ta){var on=cur===v;return '<button type="button" class="ctile" data-a="fpick" data-s="'+st+'" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+on+'">'+(ta?'<span class="ic art">'+ta+'</span>':art?'<span class="ic art">'+artSvg(S.cat,56)+'</span>':'<span class="ic"'+(on?'':' style="color:'+col+'"')+'>'+svg(icon,21,1.8)+'</span>')+'<span>'+lbl+'</span></button>';}
   var tiles=[tile('',t('allTypes'),ICONS[S.cat]||I.list,true)].concat(c[2]().map(function(v){
     var key=S.cat==='covoit'?'cv'+v:(S.cat==='anim'&&v==='autre'?'other':v);return tile(v,t(c[3]+v+(c[4]||'')),SUBI[key]||ICONS[S.cat],false,typeArt(key,S.cat));}));
   /* 2 lignes de 4 ; au-delà, « Voir plus » ouvre le reste sur place */
   var MAXT=8,open=(S.trOpen||{})[S.cat],list=c[2](),idx=cur?list.indexOf(cur)+1:0,more='';
-  if(tiles.length>MAXT){
+  if(!all&&tiles.length>MAXT){
     if(open===undefined&&idx>=MAXT-1)open=true;
     if(open)more='<button type="button" class="ctile trmore" data-a="tropen" data-v="0"><span class="ic">'+svg('<path d="M6 15l6-6 6 6"/>',24,2.2)+'</span><span>'+t('seeLess')+'</span></button>';
     else{more='<button type="button" class="ctile trmore" data-a="tropen" data-v="1"><span class="ic">'+svg('<path d="M6 9l6 6 6-6"/>',24,2.2)+'</span><span>'+t('seeMoreN').replace('{n}',tiles.length-(MAXT-1))+'</span></button>';tiles=idx>=MAXT-1?tiles.slice(0,MAXT-2).concat([tiles[idx]]):tiles.slice(0,MAXT-1);}}
@@ -3445,8 +3449,11 @@ V.recherche=function(){
   var typing=!!S.q.trim();
   if(S.cat&&!typing&&!S.recPick&&(typeRow()||grpSub())){
     /* sous-catégories en images (comme l'appli) */
-    return '<div class="topbar"><button class="icon" data-a="recclose" aria-label="'+t('close')+'">'+svg(I.close,24)+'</button><h1 style="text-align:center;flex:1">'+cname(S.cat)+'</h1>'+'<button class="linkbtn" data-a="recup" style="color:var(--brand);font-weight:800">'+(S.lang==='ar'?'رجوع':'Retour')+'</button>'+'</div>'+
-      '<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+srchBox()+'<div class="rgrid">'+(typeRow()||grpSub())+'</div></div></div>'+tabs('recherche');
+    var ar=S.lang==='ar',chev=ar?'<path d="M9 6l6 6-6 6"/>':'<path d="M15 6l-6 6 6 6"/>';
+    return '<div class="topbar"><button class="icon" data-a="recclose" aria-label="'+t('close')+'">'+svg(I.close,24)+'</button><h1 style="text-align:center;flex:1">'+t('search')+'</h1>'+homeLogo()+'</div>'+
+      '<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+srchBox()+
+      '<div class="subhead"><button type="button" class="backbig" data-a="recup">'+(ar?'':svg(chev,22,2.4))+'<span>'+(ar?'رجوع':'Retour')+'</span>'+(ar?svg(chev,22,2.4):'')+'</button><h2>'+cname(S.cat)+'</h2></div>'+
+      '<div class="rgrid">'+(typeRow(true)||grpSub())+'</div></div></div>'+tabs('recherche');
   }
   if(S.cat||typing){
     /* résultats : filtres en haut et bouton pour enregistrer la recherche */
