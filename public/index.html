@@ -1762,6 +1762,7 @@ function sectionsHTML(r){
       '<div class="hrow">'+list.slice(0,10).map(card).join('')+(more?'<button class="card hmore" data-a="cat" data-c="'+k+'"><span>'+t('seeAllN').replace('{n}',num(list.length))+'</span>'+svg(S.lang==='ar'?I.back:I.chev,22)+'</button>':'')+'</div></section>';}).join('');}
 var CAT_STORE={alim:'lf',equip:'qf',beaute:'bf',serv:'svf',covoit:'vf',auto:'cf',immo:'rf',tel:'pf',multi:'mf',phone:'mf',menager:'hf',maison:'hf',mode:'of',fam:'ff',job:'jf',anim:'af'};
 function catFilterCount(){var o=S[CAT_STORE[S.cat]];if(!o)return 0;return Object.keys(o).filter(function(k){var v=o[k];return v!==''&&v!=null&&v!==false&&!(Array.isArray(v)&&!v.length);}).length;}
+function catFiltersOnly(){if(!S.cat)return '';return ('<div style="display:contents">'+(S.cat==='serv'?servFilters():'')+(S.cat==='covoit'?covoitFilters():'')+(S.cat==='auto'?carFilters():'')+(S.cat==='immo'?estateFilters():'')+xfHTML()+(S.cat==='tel'?phoneFilters():'')+(isMM(S.cat)?multiFilters():'')+(S.cat==='maison'?homeFilters():'')+(S.cat==='menager'?menagerFilters():'')+(S.cat==='beaute'?beautyFilters():'')+(S.cat==='equip'?equipFilters():'')+(S.cat==='alim'?alimFilters():'')+(S.cat==='mode'?modeFilters():'')+(S.cat==='fam'?famFilters():'')+(S.cat==='job'?jobFilters():'')+(S.cat==='anim'?animFilters():'')+'</div>').replace(/<div class="field"><label[^>]*>[^<]*<\/label><input[^>]*data-[a-z]+="pm(?:in|ax)"[^>]*><\/div>/g,'');}
 function catPanelHTML(){return (S.cat&&S.refOpen?typeRow():'')+(S.cat&&S.refOpen?(S.cat==='serv'?servFilters():'')+(S.cat==='covoit'?covoitFilters():'')+(S.cat==='auto'?carFilters():'')+(S.cat==='immo'?estateFilters():'')+xfHTML()+(S.cat==='tel'?phoneFilters():'')+(isMM(S.cat)?multiFilters():'')+(S.cat==='maison'?homeFilters():'')+(S.cat==='menager'?menagerFilters():'')+(S.cat==='beaute'?beautyFilters():'')+(S.cat==='equip'?equipFilters():'')+(S.cat==='alim'?alimFilters():'')+(S.cat==='mode'?modeFilters():'')+(S.cat==='fam'?famFilters():'')+(S.cat==='job'?jobFilters():'')+(S.cat==='anim'?animFilters():'')+'<button type="button" class="btn primary wide refshow" data-a="refshow">'+svg(I.search,20)+t('seeAllN').replace('{n}',filtered().length)+'</button>':'');}
 function srchBox(){return '<div class="searchbox">'+svg(I.search,18)+'<label for="q" class="srh">'+t('search')+'</label><input id="q" type="search" enterkeyhint="search" placeholder="'+t('search')+'" value="'+esc(S.q)+'" autocomplete="off"><button type="button" class="camq" data-a="visual" aria-label="'+t('imgSearch')+'" title="'+t('imgSearch')+'">'+svg(I.cam,20)+'</button></div>';}
 function refineBtn(){if(!CAT_STORE[S.cat])return '';var n=catFilterCount();
@@ -2696,7 +2697,7 @@ function fsheetHTML(){
    '<div class="fcell"><input id="gfpmax" class="inp fbox" data-gf="pmax" inputmode="numeric" value="'+esc(g.pmax)+'" placeholder="'+t('priceMax')+'" aria-label="'+t('priceMax')+'"></div>'+
    sel('fszone',t('fsPlace'),'<select id="fszone" data-fs="city"><option value="">'+t('allCities')+'</option>'+cityOptions(S.city,true)+'</select>')+
    (S.city==='Nouakchott'?sel('fshood',t('hood'),'<select id="fshood" data-fs="hood"><option value="">'+t('allHoods')+'</option>'+hoodOptions(S.hood,true)+'</select>'):'')+
-   drop('date')+drop('seller')+drop('sort')+
+   catFiltersOnly()+drop('date')+drop('seller')+drop('sort')+
    '</div></div><div class="fsfoot"><button type="button" class="fsclr" data-a="gfclear">'+t('fsClear')+'</button><button type="button" class="btn primary" data-a="closefs" id="fscount">'+t('fsOk')+' ('+filtered().length+')</button></div>'+
    pick+'</div></div>';}
 
@@ -3413,7 +3414,7 @@ V.recherche=function(){
     return '<div class="topbar"><button class="icon" data-a="recclose" aria-label="'+t('close')+'">'+svg(I.close,24)+'</button><h1 style="text-align:center;flex:1">'+(S.cat?cname(S.cat):t('search'))+'</h1>'+
       (S.cat?'<button class="linkbtn" data-a="recback" style="color:var(--brand);font-weight:800">'+(S.lang==='ar'?'رجوع':'Retour')+'</button>':homeLogo())+'</div>'+
       '<div class="scroll"><div class="sec" style="gap:12px;padding-top:12px">'+srchBox()+
-      (S.cat?'<div class="row" style="gap:10px"><button class="refbtn" data-a="refine" aria-expanded="'+!!S.refOpen+'" style="flex:1;justify-content:center">'+(S.lang==='ar'?'فلاتر':'Filtres')+'</button>'+
+      (S.cat?'<div class="row" style="gap:10px"><button class="refbtn" data-a="openfs" style="flex:1;justify-content:center">'+(S.lang==='ar'?'فلاتر':'Filtres')+'</button>'+
       (saved?'<span class="meta" style="font-weight:800;color:var(--brand);align-self:center">'+svg(I.check,16,2.5)+' '+t('searchIsSaved')+'</span>':'<button class="refbtn" data-a="savesearch" style="flex:1;justify-content:center">'+svg(I.fav,18)+t('saveSearch')+'</button>')+'</div>':'')+
       (S.cat&&S.refOpen?catPanelHTML():'')+'<div id="list">'+listHTML()+'</div></div></div>'+tabs('recherche');
   }
@@ -4233,6 +4234,7 @@ function startPost(){S.moreOpen=false;S.catOpen=false;S.modEdit=null;if(S.vidJob
 app.addEventListener('click',function(e){
   var el=e.target.closest('[data-a]');if(!el)return;
   var a0=el.getAttribute('data-a');if((a0==='closesheet'||a0==='closefs')&&e.target.closest('[data-stop]')&&!e.target.closest('button'))return;
+  if(S.screen==='recherche'&&S.cat&&!S.recPick&&el.closest('.rgrid')&&a0!=='tropen'&&a0!=='recclose'&&a0!=='recback')S.recPick=true;
   var a=el.getAttribute('data-a'),id=el.getAttribute('data-id');
   switch(a){
    case 'go':var tg=el.getAttribute('data-s');if(tg==='home'&&S.screen==='home'&&el.classList.contains('tab')){var hs=app.querySelector('.scroll');if(hs)hs.scrollTo({top:0,behavior:'smooth'});S.hcol=false;var hh2=app.querySelector('.hdr.hhome');if(hh2)hh2.classList.remove('hcl');break;}if(tg==='profile')S.profForm=null;if(tg==='admin'){S.adm=null;loadAdmin();}go(tg);break;
