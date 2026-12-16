@@ -4262,9 +4262,9 @@ function splitPostForm(){
     hold=document.createElement('div');hold.style.display='none';hold.setAttribute('aria-hidden','true');
     mains.forEach(function(x){hold.appendChild(x);});
     cf.appendChild(hold);
-    if(ovb&&S.catOpen){ovb.innerHTML='';Array.prototype.slice.call(hold.children).forEach(function(x){ovb.appendChild(x.cloneNode(true));});}
+    if(ovb&&S.catOpen){ovb.innerHTML='';Array.prototype.slice.call(hold.children).forEach(function(x){ovb.appendChild(x.cloneNode(true));});Array.prototype.slice.call(ovb.querySelectorAll('details')).forEach(function(dt){dt.open=true;});}
     /* Le bouton Valider n'est actif qu'une fois tous les niveaux de choix faits */
-    var res=subGroupsOK(hold);S.subDom={cat:S.draft.cat,n:res.n,ok:res.ok};
+    var res=subGroupsOK(hold,mk);S.subDom={cat:S.draft.cat,n:res.n,ok:res.ok};
     var vb=app.querySelector('[data-a="catvalid"]');if(vb)vb.disabled=!subOK(S.draft);
     var pb=app.querySelector('[data-a="publish"]');if(pb&&!S.busy)pb.disabled=!subOK(S.draft);
   }
@@ -4829,9 +4829,11 @@ function autoTitle(d){var c=d.cat;if(!c)return '';
 var SUBREQ={auto:['vkind'],immo:['kind'],covoit:['ctype'],anim:['species'],job:['joffer'],serv:['ssub','soffer'],mode:['mosub','moitem'],beaute:['bsub','lsub'],maison:['hsub','hitem'],menager:['hitem'],fam:['fsub'],alim:['lsub'],equip:['qsub'],phone:['pdtype'],multi:['mmtype']};
 var SUBKEYS=[].concat.apply([],Object.keys(SUBREQ).map(function(c){return SUBREQ[c];}));
 /* Chaque niveau de choix affiché (catégorie, sous-catégorie, sous-sous-catégorie, transaction…) doit avoir un choix */
-function subGroupsOK(root){
+function subGroupsOK(root,mk){
   var g={};
+  /* seuls les choix de sous-catégorie comptent : les détails (« Plus de détails ») sont facultatifs */
   Array.prototype.forEach.call(root.querySelectorAll('button.chip[data-a]'),function(b){
+    if(mk&&!(b.matches(mk)||b.closest(mk)))return;
     var a=b.getAttribute('data-a'),k=a==='dpick'?b.getAttribute('data-k'):a;
     if(!k)return;if(!(k in g))g[k]=false;if(b.getAttribute('aria-pressed')==='true')g[k]=true;});
   var keys=Object.keys(g);
