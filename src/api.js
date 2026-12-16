@@ -956,6 +956,36 @@ export async function onRequest(ctx) {
     }
     // Catégorie proposée à partir du titre ou de la description (dépôt d'annonce). Petit modèle rapide :
     // ≈ 3 « neurones » par demande (≈ 0,00004 $). 40 demandes par jour et par compte.
+    // Photo d'annonce : catégorie, type, marque et modèle proposés. Rien n'est enregistré : l'appli propose, l'utilisateur valide.
+    if (parts[0] === 'ai' && parts[1] === 'photo' && method === 'POST') {
+      const b = await readBody(req);
+      const img = String(b.img || '');
+      if (!/^data:image\/(jpeg|png|webp);base64,/.test(img) || img.length > 400000) return fail('invalid');
+      if (!env.AI) return json({});
+      const r = await db.prepare('SELECT COUNT(*) AS n FROM imgsearch WHERE who = ? AND t > ?').bind('photo:' + me.id, Date.now() - 86400000).first();
+      if (((r && r.n) || 0) >= 60) return json({ limit: true });
+      await db.prepare('INSERT INTO imgsearch (who, t) VALUES (?, ?)').bind('photo:' + me.id, Date.now()).run();
+      const ask = 'This is the main photo of a classified ad from Mauritania. Identify the item shown. Answer ONLY with JSON, nothing else:\n' +
+        '{"cat":"auto|phone|multi|other","type":"","brand":"","model":"","conf":0.0}\n' +
+        'cat: auto = vehicle, phone = mobile phone, multi = laptop, TV, game console or other electronics, other = anything else.\n' +
+        'type: for auto use car, moto, bus, truck or bike; for phone use smart (touch smartphone) or basic (keypad phone); for multi use laptop, tv or console; empty otherwise.\n' +
+        'brand: maker name as printed or clearly recognisable (Toyota, Samsung, Apple...), otherwise empty. Never guess.\n' +
+        'model: only if clearly identifiable (Corolla, Galaxy S26, iPhone 15...), otherwise empty.\n' +
+        'conf: your confidence from 0 to 1 that cat, type and brand are right.';
+      const tries = [
+        ['mistral', '@cf/mistralai/mistral-small-3.1-24b-instruct', { messages: [{ role: 'user', content: [{ type: 'text', text: ask }, { type: 'image_url', image_url: { url: img } }] }], max_tokens: 150, temperature: 0 }],
+        ['gemma', '@cf/google/gemma-3-12b-it', { messages: [{ role: 'user', content: [{ type: 'text', text: ask }, { type: 'image_url', image_url: { url: img } }] }], max_tokens: 150, temperature: 0 }],
+      ];
+      for (const [tag, model, input] of tries) {
+        try {
+          const j = aiJson(aiPick(await env.AI.run(model, input)));
+          if (j && typeof j === 'object') {
+            return json({ cat: String(j.cat || '').slice(0, 10), type: String(j.type || '').slice(0, 10), brand: String(j.brand || '').slice(0, 40), model: String(j.model || '').slice(0, 60), conf: Math.max(0, Math.min(1, +j.conf || 0)), m: tag });
+          }
+        } catch (e) { /* modèle suivant */ }
+      }
+      return json({});
+    }
     if (parts[0] === 'ai' && parts[1] === 'cat' && method === 'POST') {
       const b = await readBody(req);
       const text = String(b.text || '').replace(/\s+/g, ' ').slice(0, 300).trim();
