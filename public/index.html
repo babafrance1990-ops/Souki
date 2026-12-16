@@ -840,7 +840,7 @@ var TX={
   battery:'Batterie (%)',dual:'Double SIM',unlocked:'Débloqué tous opérateurs',incl:'Fourni avec',i_box:'Boîte',i_charger:'Chargeur',i_earphones:'Écouteurs',i_invoice:'Facture',i_warranty:'Garantie',
   imei:'Numéro IMEI',imeiHelp:'Tapez *#06# sur le téléphone pour l’afficher. Les acheteurs ne le verront pas.',imeiOk:'IMEI transmis au modérateur',phColorPh:'Ex. : noir',
   errDtype:'Choisissez le type d’appareil.',errStorage:'Choisissez le stockage.',errImei:'L’IMEI contient 15 chiffres.',newM:'Neuf',usedM:'Occasion',storageMin:'Stockage min.',allConds:'Tous les états',phModelPh:'Ex. : Galaxy A55',
-  surface:'Surface (m²)',rooms:'Chambres',salons:'Salons',baths:'Salles de bain',furnished:'Meublée',yesO:'Oui',noO:'Non',papers:'Papiers',
+  surface:'Surface (m²)',rooms:'Chambres',salons:'Salons',hol:'Hol (jalsa)',baths:'Salles de bain',furnished:'Meublée',yesO:'Oui',noO:'Non',papers:'Papiers',
   p_titre:'Titre foncier',p_permis:'Permis d’occuper',p_autre:'Autre document',hood:'Quartier',hoodPh:'Ex. : Tevragh Zeina',rent:'Loyer par mois',perMonth:' /mois',roomsMin:'Chambres min.',
   errReType:'Choisissez le type d’annonce.',errSurface:'Indiquez la surface en chiffres.',errRooms:'Indiquez le nombre de chambres.',errHood:'Indiquez le quartier.',
   u_new:'Nouvelle ouguiya (MRU)',u_old:'Ancienne ouguiya',oldUnit:'UM (anciennes ouguiyas)',eqNew:'= {v} MRU (nouvelle ouguiya)',eqOld:'= {v} anciennes ouguiyas',nego:'Prix à discuter',negoB:'À discuter',
@@ -971,7 +971,7 @@ var TX={
   battery:'البطارية (%)',dual:'شريحتان',unlocked:'مفتوح لكل الشبكات',incl:'يأتي مع',i_box:'العلبة',i_charger:'الشاحن',i_earphones:'السماعات',i_invoice:'الفاتورة',i_warranty:'الضمان',
   imei:'رقم IMEI',imeiHelp:'اكتب *#06# على الهاتف لإظهاره. لن يراه المشترون.',imeiOk:'تم إرسال IMEI إلى المشرف',phColorPh:'مثال: أسود',
   errDtype:'اختر نوع الجهاز.',errStorage:'اختر سعة التخزين.',errImei:'رقم IMEI يتكون من 15 رقماً.',newM:'جديد',usedM:'مستعمل',storageMin:'أقل سعة',allConds:'كل الحالات',phModelPh:'مثال: Galaxy A55',
-  surface:'المساحة (م²)',rooms:'غرف النوم',salons:'الصالونات',baths:'الحمامات',furnished:'مفروش',yesO:'نعم',noO:'لا',papers:'الوثائق',
+  surface:'المساحة (م²)',rooms:'غرف النوم',salons:'الصالونات',hol:'جلسة',baths:'الحمامات',furnished:'مفروش',yesO:'نعم',noO:'لا',papers:'الوثائق',
   p_titre:'سند ملكية',p_permis:'رخصة إشغال',p_autre:'وثيقة أخرى',hood:'الحي',hoodPh:'مثال: تفرغ زينة',rent:'الإيجار الشهري',perMonth:' /شهر',roomsMin:'أقل عدد غرف',
   errReType:'اختر نوع الإعلان.',errSurface:'اكتب المساحة بالأرقام.',errRooms:'اكتب عدد الغرف.',errHood:'اكتب اسم الحي.',
   u_new:'الأوقية الجديدة',u_old:'الأوقية القديمة',oldUnit:'أوقية قديمة',eqNew:'أي {v} أوقية جديدة',eqOld:'أي {v} أوقية قديمة',nego:'السعر قابل للتفاوض',negoB:'قابل للتفاوض',
@@ -2003,7 +2003,7 @@ function estateFields(d,e){
     extra.push(dcards('servic',t('servic'),['yes','no'],function(x){return x==='yes'?t('yesO'):t('noO');},d.servic,''));
   }
   if(hasRooms(k)){
-    h+=dcards('rooms',t('rooms'),NUMS(1,8),function(v){return v==='8'?'8+':v;},d.rooms,'errRooms')+dcards('salons',t('salons')+O,NUMS(0,4),function(v){return v==='4'?'4+':v;},d.salons,'');
+    h+=dcards('rooms',t('rooms'),NUMS(1,8),function(v){return v==='8'?'8+':v;},d.rooms,'errRooms')+dcards('salons',t('salons')+O,NUMS(0,4),function(v){return v==='4'?'4+':v;},d.salons,'')+dcards('hol',t('hol')+O,NUMS(0,3),function(v){return v==='3'?'3+':v;},d.hol,'');
     extra.push(dcards('baths',t('baths')+O,NUMS(0,5),function(v){return v==='5'?'5+':v;},d.baths,''));
   }
   if(k==='apt'||k==='office')extra.push(dcards('floor',t('floor'),['0','1','2','3','4','5'],function(v){return v==='0'?t('rdc'):v==='5'?'5+':v;},d.floor,''));
@@ -2035,7 +2035,7 @@ function estateSpecs(es,hood){
    (es.dimL&&es.dimW?it(t('dims').replace(' (m)','').replace(' (م)',''),ltr(es.dimL+' × '+es.dimW+' '+U('m'))):'')+
    (es.surface?it(t('surface').replace(' (m²)','').replace(' (م²)',''),num(es.surface)+' '+U('m2')):'')+
    (es.built?it(t('built'),t('bt_'+es.built)):'')+(es.servic?it(t('servic'),t(es.servic==='yes'?'yesO':'noO')):'')+
-   (es.rooms?it(t('rooms'),esc(es.rooms)):'')+(es.salons?it(t('salons'),esc(es.salons)):'')+(es.baths?it(t('baths'),esc(es.baths)):'')+
+   (es.rooms?it(t('rooms'),esc(es.rooms)):'')+(es.salons?it(t('salons'),esc(es.salons)):'')+(es.hol?it(t('hol'),esc(es.hol)):'')+(es.baths?it(t('baths'),esc(es.baths)):'')+
    (es.floor?it(t('floor'),es.floor==='0'?t('rdc'):es.floor==='5'?'5+':esc(es.floor)):'')+(es.levels?it(t('levels'),t('lv_'+es.levels)):'')+(es.place?it(t('place'),t('pl_'+es.place)):'')+
    (es.furnished?it(t('furnished'),t(es.furnished==='yes'?'yesO':'noO')):'')+
    (es.avance?it(t('avance'),es.avance==='0'?t('av_0'):tc('av_n',es.avance)):'')+
@@ -4902,7 +4902,7 @@ function publish(dry,opt){
       var k=d.kind,rent=d.deal==='rent';
       if(d.surface!==''&&d.surface!=null&&(!/^\d+$/.test(String(d.surface))||+d.surface<=0))e.surface=1;
       estate={deal:d.deal,kind:k,surface:+d.surface||0,eq:(d.eq||[]).filter(function(q){return EQUIP[k].indexOf(q)>-1;})};
-      if(hasRooms(k)){estate.rooms=d.rooms;estate.salons=d.salons;estate.baths=d.baths;if(rent)estate.furnished=d.furnished;}
+      if(hasRooms(k)){estate.rooms=d.rooms;estate.salons=d.salons;estate.hol=d.hol;estate.baths=d.baths;if(rent)estate.furnished=d.furnished;}
       if(k==='apt'||k==='office')estate.floor=d.floor;
       if(hasLevels(k))estate.levels=d.levels;
       if(hasPlace(k))estate.place=d.place;
