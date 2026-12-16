@@ -4898,11 +4898,10 @@ function publish(dry,opt){
   if(d.cat==='covoit'){
     if(!d.ctype)e.ctype=1;
     else{
-      if(!d.cfrom)e.cfrom=1;
-      if(!d.cto||d.cto===d.cfrom)e.cto=1;
-      if(!d.cdate||d.cdate<todayStr())e.cdate=1;
-      if(d.ctype==='offer'&&!d.ctime)e.ctime=1;
-      var cs=+d.cseats;if(!(cs>=1&&cs<=8))e.cseats=1;
+      /* détails du trajet facultatifs : contrôlés seulement s'ils sont remplis */
+      if(d.cto&&d.cto===d.cfrom)e.cto=1;
+      if(d.cdate&&d.cdate<todayStr())e.cdate=1;
+      var cs=+d.cseats;if(d.cseats&&!(cs>=1&&cs<=8))e.cseats=1;
       trip={type:d.ctype,from:d.cfrom,to:d.cto,date:d.cdate,time:d.ctime||'',seats:cs||1,car:d.ctype==='offer'?(d.ccar||'').trim():'',stops:(d.cstops||'').trim(),bags:d.cbags||'',clim:d.ctype==='offer'&&!!d.cclim,women:!!d.cwomen};
     }
   }
