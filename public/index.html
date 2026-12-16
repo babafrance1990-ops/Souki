@@ -1937,7 +1937,7 @@ function carFilters(){
    (any?'<button class="linkbtn" data-a="resetcf" style="color:var(--brand);grid-column:1/-1">'+t('reset')+'</button>':'')+'</div>';}
 
 // Marque de voiture : une ligne (logo + nom) qui ouvre un écran de choix avec recherche
-var BLOGO={Ford:'/brands/ford.webp','Land Rover':'/brands/land-rover.webp',Mercedes:'/brands/mercedes.webp',Volvo:'/brands/volvo.webp',Renault:'/brands/renault.webp',DAF:'/brands/daf.webp',Scania:'/brands/scania.webp',MAN:'/brands/man.webp',Mitsubishi:'/brands/mitsubishi.webp',Iveco:'/brands/iveco.webp'};
+var BLOGO={Ford:'/brands/ford.webp','Land Rover':'/brands/land-rover.webp',Mercedes:'/brands/mercedes.webp',Volvo:'/brands/volvo.webp',Renault:'/brands/renault.webp',DAF:'/brands/daf.webp',Scania:'/brands/scania.webp',MAN:'/brands/man.webp',Mitsubishi:'/brands/mitsubishi.webp',Iveco:'/brands/iveco.webp',Toyota:'/brands/toyota.webp',Hyundai:'/brands/hyundai.webp',Nissan:'/brands/nissan.webp',Yamaha:'/brands/yamaha.webp',TVS:'/brands/tvs.webp',Bajaj:'/brands/bajaj.webp',Haojue:'/brands/haojue.webp',KTM:'/brands/ktm.webp'};
 function brandLogo(b,sz){return BLOGO[b]?'<img src="'+BLOGO[b]+'" alt="" width="'+sz+'" height="'+sz+'" style="object-fit:contain">':'<span style="font-weight:800;color:var(--brand);font-size:12px">'+esc(b.slice(0,2).toUpperCase())+'</span>';}
 function brandField(d,e,key){
   key=key||'brand';var cur=d[key];
