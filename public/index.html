@@ -1156,7 +1156,7 @@ function priceRange(d){var c=d.cat,R={auto:[15000,20000000],immo:[100000,3000000
 function priceWarn(d){var p=+String(d.price||'').replace(/\D/g,'');if(!p||(d._pok&&String(d._pok)===String(d.price)))return false;var R=priceRange(d);if(!R)return false;
   var n=d.punit==='old'?p/10:p;if(n>R[1])return 'high';if(n<R[0])return 'low';return false;}
 function priceWarnHTML(d){var w=priceWarn(d);if(!w)return '';var p=+String(d.price||'').replace(/\D/g,''),old=d.punit==='old',u=rt(old?'puOldS':'puNewS'),b=[];
-  if(w==='high'){if(!old)b.push('<button type="button" class="btn small" data-a="pwold">'+t('pwOld')+'</button>');b.push('<button type="button" class="btn small" data-a="pwdiv">'+rt('pwSet').replace('{v}',num(Math.round(p/10))+' '+u)+'</button>');}
+  if(w==='high'){b.push('<button type="button" class="btn small" data-a="pwdiv">'+rt('pwSet').replace('{v}',num(Math.round(p/10))+' '+u)+'</button>');}
   else{b.push('<button type="button" class="btn small" data-a="pwmul" data-v="1000">'+rt('pwSet').replace('{v}',num(p*1000)+' '+u)+'</button>');var R0=priceRange(d),n10=(old?p:p*10)*(old?1:1);if((old?p*10/10:p*10)>=R0[0]&&(old?p*10/10:p*10)<=R0[1])b.push('<button type="button" class="btn small" data-a="pwmul" data-v="10">'+rt('pwSet').replace('{v}',num(p*10)+' '+u)+'</button>');}
   b.push('<button type="button" class="btn small" data-a="pwok">'+rt('pwOk')+'</button>');
   return '<div class="tip" style="background:#FFF3D6;color:#5A3B00;flex-direction:column;align-items:stretch;gap:8px"><p style="margin:0;font-weight:700">'+(w==='high'?(old?rt('pwHighOld'):t('pwarnT')):rt('pwLow'))+'</p><div class="row" style="gap:8px;flex-wrap:wrap">'+b.join('')+'</div></div>';}
@@ -3076,7 +3076,7 @@ function catfHTML(d,e){
 V.post=function(){
   var d=S.draft,e=S.errs;
   var subWrap=false; /* les sous-catégories se choisissent dans la fenêtre catégorie */
-  if(d.punit!=='old')d.punit='new'; /* comme l'appli : prix toujours en nouvelles ouguiyas (sauf annonce déjà en anciennes) */
+  if(d.punit!=='old'||!S.editId)d.punit='new'; /* prix toujours en nouvelle ouguiya ; l'équivalent en ancienne ouguiya s'affiche en explication */
   var O=' <span style="font-weight:400;color:var(--muted);font-size:13px">'+t('optional')+'</span>';
   var ph=d.photos.map(function(p,i){return '<div class="pslot"><img alt="" src="'+p+'"><button data-a="rmph" data-i="'+i+'" aria-label="'+t('del')+'">×</button></div>';}).join('');
   var add=d.photos.length<MAXPH?'<label class="addph" for="file">'+svg(I.cam,26)+t('add')+'</label><input id="file" type="file" accept="image/*" multiple hidden>':'';
