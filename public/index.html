@@ -1155,7 +1155,7 @@ function priceRange(d){var c=d.cat,R={auto:[15000,20000000],immo:[100000,3000000
   if(c==='immo'&&d.deal==='rent')R=[1500,400000];if(c==='fam'&&isFamService(d.fsub))R=[1000,200000];return R||null;}
 function priceWarn(d){var p=+String(d.price||'').replace(/\D/g,'');if(!p||(d._pok&&String(d._pok)===String(d.price)))return false;var R=priceRange(d);if(!R)return false;
   var n=d.punit==='old'?p/10:p;if(n>R[1])return 'high';if(n<R[0])return 'low';return false;}
-function priceWarnHTML(d){var w=priceWarn(d);if(!w)return '';var p=+String(d.price||'').replace(/\D/g,''),old=d.punit==='old',u=rt(old?'puOldS':'puNewS'),b=[];
+function priceWarnHTML(d){return '';var w=priceWarn(d);if(!w)return '';var p=+String(d.price||'').replace(/\D/g,''),old=d.punit==='old',u=rt(old?'puOldS':'puNewS'),b=[];
   if(w==='high'){b.push('<button type="button" class="btn small" data-a="pwdiv">'+rt('pwSet').replace('{v}',num(Math.round(p/10))+' '+u)+'</button>');}
   else{b.push('<button type="button" class="btn small" data-a="pwmul" data-v="1000">'+rt('pwSet').replace('{v}',num(p*1000)+' '+u)+'</button>');var R0=priceRange(d),n10=(old?p:p*10)*(old?1:1);if((old?p*10/10:p*10)>=R0[0]&&(old?p*10/10:p*10)<=R0[1])b.push('<button type="button" class="btn small" data-a="pwmul" data-v="10">'+rt('pwSet').replace('{v}',num(p*10)+' '+u)+'</button>');}
   b.push('<button type="button" class="btn small" data-a="pwok">'+rt('pwOk')+'</button>');
@@ -1165,7 +1165,7 @@ function priceBox(d){var p=+String(d.price||'').replace(/\D/g,'');if(!p)return '
   if(d.punit!=='old'&&d.punit!=='new')return '<div class="pbox warn">'+rt('puFirst')+'</div>';
   var old=d.punit==='old',vo=old?p:p*10,vn=old?Math.round(p/10):p,wo=amtW(vo),wn=amtW(vn);
   var a=old?wo:wn,b=old?wn:wo,ua=rt(old?'puOldS':'puNewS'),ub=rt(old?'puNewS':'puOldS'),va=old?vo:vn,vb=old?vn:vo;
-  return '<div class="pbox"><div class="pbig">'+esc(a.w===num(va)?num(va):a.w+' ('+num(va)+')')+' '+ua+'</div><div class="pbeq">= <b>'+num(vb)+' '+ub+'</b>'+(b.w!==num(vb)?' · '+esc(b.w):'')+'</div></div>';}
+  return '<div class="pbox"><div class="pbeq">= <b>'+num(vb)+' '+ub+'</b>'+(b.w!==num(vb)?' · '+esc(b.w):'')+'</div></div>';}
 function priceHint(d){var p=String(d.price||'').replace(/\D/g,'');if(!p)return '';return d.punit==='old'?t('eqNew').replace('{v}',num(Math.round(+p/10))):t('eqOld').replace('{v}',num(+p*10));}
 
 var H=3600e3, now=Date.now();
