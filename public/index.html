@@ -906,7 +906,7 @@ var TX={
   atHome:'Se déplace à domicile',hours:'Horaires',hoursPh:'Ex. : 7j/7, 8h–20h',priceFrom:'Prix à partir de',
   homeInfo:'Informations sur l’article',hsub:'Rubrique',hitem:'Article',errHsub:'Choisissez la rubrique.',errHitem:'Choisissez l’article.',allHsub:'Toutes les rubriques',allItems:'Tous les articles',
   hs_salon:'Salon',hs_ameub:'Ameublement',hs_table:'Tables et chaises',hs_tapis:'Tapis et moquette',hs_electro:'Électroménager',hs_deco:'Décoration',hs_cuisine:'Cuisine et service à thé',
-  hi_salonComplet:'Salon traditionnel complet',hi_jalsa:'Jalsa traditionnelle complète',hi_salonEuro:'Salon européen (canapés)',hi_tarkiya:'Tarkiya (iranienne ou kaj iranien)',hi_chambre:'Chambre à coucher complète',hi_matelas:'Matelas de salon',hi_coussins:'Mtell ou coussins',hi_housses:'Housses',hi_other_i:'Autre',
+  hi_salonComplet:'Salon traditionnel complet',hi_fauteuil:'Fauteuil',hi_pouf:'Pouf',hi_canapeLit:'Canapé-lit',hi_bibliotheque:'Bibliothèque',hi_vitrine:'Vitrine',hi_coiffeuse:'Coiffeuse',hi_matelas:'Matelas',hi_tableRonde:'Table ronde',hi_tabouret:'Tabouret',hi_banc:'Banc',hi_carpette:'Petit tapis / carpette',hi_tapisPriere:'Tapis de prière',hi_horloge:'Horloge murale',hi_cadre:'Cadre photo',hi_voilage:'Voilage',hi_couverts:'Couverts',hi_ustensiles:'Ustensiles de cuisine',hi_verres:'Verres',hi_jalsa:'Jalsa traditionnelle complète',hi_salonEuro:'Salon européen (canapés)',hi_tarkiya:'Tarkiya (iranienne ou kaj iranien)',hi_chambre:'Chambre à coucher complète',hi_matelas:'Matelas de salon',hi_coussins:'Mtell ou coussins',hi_housses:'Housses',hi_other_i:'Autre',
   hi_lit:'Lit',hi_armoire:'Armoire',hi_buffet:'Commode / buffet',hi_canape:'Canapé / fauteuil',hi_meubleTv:'Meuble TV',hi_etagere:'Étagère',
   hi_tableChaises:'Table + chaises',hi_tableManger:'Table à manger',hi_chaises:'Chaises',hi_tableBasse:'Table basse',hi_bureau:'Bureau',
   hi_tapis:'Tapis',hi_natte:'Natte',hi_moquette:'Moquette',
@@ -1037,7 +1037,7 @@ var TX={
   atHome:'يتنقل إلى المنزل',hours:'أوقات العمل',hoursPh:'مثال: كل يوم، 8–20',priceFrom:'السعر ابتداءً من',
   homeInfo:'معلومات السلعة',hsub:'القسم',hitem:'السلعة',errHsub:'اختر القسم.',errHitem:'اختر السلعة.',allHsub:'كل الأقسام',allItems:'كل السلع',
   hs_salon:'الصالون',hs_ameub:'الأثاث',hs_table:'طاولات وكراسي',hs_tapis:'سجاد وموكيت',hs_electro:'أجهزة منزلية',hs_deco:'ديكور',hs_cuisine:'المطبخ وأواني الشاي',
-  hi_salonComplet:'صالون تقليدي كامل',hi_jalsa:'جلسة تقليدية كاملة',hi_salonEuro:'صالون أوروبي (كنبات)',hi_tarkiya:'تركية (إيرانية أو كج إيراني)',hi_chambre:'بيت نوم كامل',hi_matelas:'فرش الصالون',hi_coussins:'مطل أو وسائد',hi_housses:'أغطية',hi_other_i:'أخرى',
+  hi_salonComplet:'صالون تقليدي كامل',hi_fauteuil:'كرسي كبير',hi_pouf:'بوف',hi_canapeLit:'كنبة سرير',hi_bibliotheque:'مكتبة',hi_vitrine:'فيترينة',hi_coiffeuse:'تسريحة',hi_matelas:'فرشة',hi_tableRonde:'طاولة دائرية',hi_tabouret:'كرسي صغير',hi_banc:'مقعد',hi_carpette:'سجادة صغيرة',hi_tapisPriere:'سجادة صلاة',hi_horloge:'ساعة حائط',hi_cadre:'إطار صور',hi_voilage:'ستارة شفافة',hi_couverts:'أدوات مائدة',hi_ustensiles:'أدوات مطبخ',hi_verres:'كؤوس',hi_jalsa:'جلسة تقليدية كاملة',hi_salonEuro:'صالون أوروبي (كنبات)',hi_tarkiya:'تركية (إيرانية أو كج إيراني)',hi_chambre:'بيت نوم كامل',hi_matelas:'فرش الصالون',hi_coussins:'مطل أو وسائد',hi_housses:'أغطية',hi_other_i:'أخرى',
   hi_lit:'سرير',hi_armoire:'خزانة ملابس',hi_buffet:'خزانة / بوفيه',hi_canape:'كنبة / كرسي',hi_meubleTv:'طاولة تلفاز',hi_etagere:'رفوف',
   hi_tableChaises:'طاولة مع كراسي',hi_tableManger:'طاولة طعام',hi_chaises:'كراسي',hi_tableBasse:'طاولة صغيرة',hi_bureau:'مكتب',
   hi_tapis:'سجاد',hi_natte:'حصير',hi_moquette:'موكيت',
@@ -2320,10 +2320,10 @@ function multiSpecs(m){
 
 var HSUBS=['salon','ameub','table','tapis','deco','cuisine'];
 var SSUBS=['elec','plomb','macon','peint','clim','repFrigo','repTel','couture','cours','transport','fete','menage','domest','autreS'];
-var HITEMS={salon:['salonComplet','jalsa','tarkiya','salonEuro','coussins','housses','other_i'],ameub:['chambre','lit','armoire','buffet','canape','meubleTv','etagere','other_i'],
-  table:['tableChaises','tableManger','chaises','tableBasse','bureau','other_i'],tapis:['tapis','moquette','natte','other_i'],
-  electro:['fridge','washer','clim','freezer','oven','cooker','micro','fan','heater','small','other_i'],deco:['rideaux','lampe','miroir','tableau','vase','other_i'],
-  cuisine:['theSet','theiere','plateau','vaisselle','marmites','gaz','other_i']};
+var HITEMS={salon:['salonComplet','jalsa','tarkiya','salonEuro','coussins','housses','fauteuil','pouf','canapeLit','other_i'],ameub:['chambre','lit','armoire','buffet','canape','meubleTv','etagere','bibliotheque','vitrine','coiffeuse','matelas','other_i'],
+  table:['tableChaises','tableManger','chaises','tableBasse','bureau','tableRonde','tabouret','banc','other_i'],tapis:['tapis','moquette','natte','carpette','tapisPriere','other_i'],
+  electro:['fridge','washer','clim','freezer','oven','cooker','micro','fan','heater','small','other_i'],deco:['rideaux','lampe','miroir','tableau','vase','horloge','cadre','voilage','other_i'],
+  cuisine:['theSet','theiere','plateau','vaisselle','marmites','gaz','couverts','ustensiles','verres','other_i']};
 var HBRANDS=['LG','Samsung','Hisense','Midea','Haier','Beko','Whirlpool','Condor','Autre'];
 function homeMeta(a){var h=a.home,p=[h.small?t('sm_'+h.small):t('hi_'+h.item)];
   if(h.brand)p.push(brandName(h.brand));if(h.cap)p.push(h.cap);
