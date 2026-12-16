@@ -1097,7 +1097,7 @@ function oldLongW(v){var x=amtW(v);if(x.w===num(v))return num(v)+' '+t('oldLong'
 function eqOldW(v){var x=amtW(v);if(x.w===num(v))return t('eqOld').replace('{v}',num(v));return t(S.lang!=='ar'&&/million/.test(x.w)?'eqOldWd':'eqOldW').replace('{w}',x.w).replace('{v}',num(v));}
 function priceWords(a){if(!(a.price>0))return '';var old=a.punit==='old',x=amtW(old?a.price:a.price*10);
   return (x.exact?'= ':'≈ ')+x.w+' '+t(old?'newShort':'oldShort');}
-function priceStr(a){if(a.hidep)return t('askPrice');var e=normE(a.estate);return (a.punit==='old'?num(a.priceOld||a.price*10)+' '+t('oldUnit'):fmt(a.price))+((e&&e.deal==='rent')||a.job?t('perMonth'):'')+(a.trip?t('perPlace'):'')+(a.veh&&a.veh.kind==='rental'?t('perDay'):'');}
+function priceStr(a){if(a.hidep||!(a.price>0))return t('askPrice');var e=normE(a.estate);return (a.punit==='old'?num(a.priceOld||a.price*10)+' '+t('oldUnit'):fmt(a.price))+((e&&e.deal==='rent')||a.job?t('perMonth'):'')+(a.trip?t('perPlace'):'')+(a.veh&&a.veh.kind==='rental'?t('perDay'):'');}
 function estMeta(a){var e=normE(a.estate);if(!e)return '';var p=[kindDeal(e)];if(hasRooms(e.kind)&&e.rooms)p.push(S.lang==='ar'?arCount(e.rooms,'room'):e.rooms+' '+t('rooms').toLowerCase());if(e.surface)p.push(e.surface+' '+U('m2'));return p.join(' · ');}
 var VTYPES=['berline','suv','pickup','citadine','utilitaire','monospace'];
 var COLORS=['blanc','noir','gris','argent','bleu','rouge','vert','beige','marron','autre'];
@@ -1790,7 +1790,7 @@ function filtered(){
       if(af.tabaski&&(!x||!x.tabaski))return false;
     }
     return true;});
-  r.sort(function(x,y){if(S.cat==='covoit'&&S.sort==='new'&&x.trip&&y.trip){var kx=x.trip.date+(x.trip.time||''),ky=y.trip.date+(y.trip.time||'');return kx<ky?-1:kx>ky?1:0;}return S.sort==='low'?x.price-y.price:S.sort==='high'?y.price-x.price:y.t-x.t;});
+  r.sort(function(x,y){if(S.cat==='covoit'&&S.sort==='new'&&x.trip&&y.trip){var kx=x.trip.date+(x.trip.time||''),ky=y.trip.date+(y.trip.time||'');return kx<ky?-1:kx>ky?1:0;}var px=!x.hidep&&x.price>0,py=!y.hidep&&y.price>0;if((S.sort==='low'||S.sort==='high')&&px!==py)return px?-1:1;return S.sort==='low'?x.price-y.price:S.sort==='high'?y.price-x.price:y.t-x.t;});
   return r;}
 
 function catScores(){
@@ -4829,7 +4829,7 @@ function publish(dry,opt){
   if(!dry&&!(d.title||'').trim())e.title=1;
   if(!d.cat)e.cat=1;
   if(!subOK(d)&&d.cat&&SUBREQ[d.cat]){e.cat=1;S.catOpen=true;} /* sous-catégorie obligatoire : la fenêtre catégorie/sous-catégorie se rouvre */
-  var p=String(d.price).replace(/\s/g,'');var pm=d.punit==='old'?Math.round(+p/10):+p;if(!d.hidep&&(!/^\d+$/.test(p)||pm<=0))e.price=1;if(d.punit!=='old'&&d.punit!=='new')e.punit=1;
+  var p=String(d.price).replace(/\s/g,'');var pm=d.punit==='old'?Math.round(+p/10):+p;if(!d.hidep&&p!==''&&(!/^\d+$/.test(p)||pm<=0))e.price=1;if(d.punit!=='old'&&d.punit!=='new')e.punit=1;
   var veh=null;
   if(d.cat==='auto'&&d.vkind!=='car'){
     var vk=d.vkind;
@@ -4970,7 +4970,7 @@ function publish(dry,opt){
   if(Object.keys(e).length){render(true);var fe=app.querySelector('#pf .err,#pf [aria-invalid="true"]'),ps=fe&&fe.closest('.pstep');
     if(fe&&fe.closest('#moredet')&&!S.detOpen){S.detOpen=true;render(true);}
     if(ps&&+ps.getAttribute('data-step')!==S.pstep){S.pstep=+ps.getAttribute('data-step');render(true);}setTimeout(guideErr,40);return;}
-  var ad={id:'m'+Date.now(),punit:d.punit==='old'?'old':'new',priceOld:d.punit==='old'?+p:undefined,title:d.title.trim(),cat:d.cat,price:pm,city:d.city,hood:(d.hood||'').trim(),near:(d.near||'').trim(),nego:!!d.nego,hidep:!!d.hidep,deliv:!!d.deliv,delivNote:d.deliv?(d.delivNote||'').trim():'',t:Date.now(),desc:d.desc.trim(),seller:S.user.name,phone:S.user.phone,photos:d.photos.slice(),contacts:{wa:d.wa,call:d.call,msg:true}};
+  var ad={id:'m'+Date.now(),punit:d.punit==='old'?'old':'new',priceOld:d.punit==='old'?+p:undefined,title:d.title.trim(),cat:d.cat,price:pm,city:d.city,hood:(d.hood||'').trim(),near:(d.near||'').trim(),nego:!!d.nego,hidep:!!d.hidep||!(pm>0),deliv:!!d.deliv,delivNote:d.deliv?(d.delivNote||'').trim():'',t:Date.now(),desc:d.desc.trim(),seller:S.user.name,phone:S.user.phone,photos:d.photos.slice(),contacts:{wa:d.wa,call:d.call,msg:true}};
   if(car)ad.car=car;
   if(veh)ad.veh=veh;
   if(estate){ad.estate=estate;ad.hood=d.hood.trim();}
