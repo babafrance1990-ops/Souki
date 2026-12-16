@@ -91,6 +91,7 @@ h2{margin:0;font-size:17px;font-weight:700}
 .filters .flabel{font-size:12px;font-weight:700;color:var(--muted)}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
 .fchips .chip{height:36px;font-size:13px;padding:0 12px}.chip .hi{width:28px;height:28px;vertical-align:middle;margin-inline-end:6px;object-fit:contain}
+.stp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stp-col{min-width:0}.stp-lbl{font-size:13px;font-weight:700;text-align:center;margin-bottom:6px}.stp{direction:ltr;height:48px;border:1.5px solid #1F5C3F;border-radius:12px;display:flex;align-items:center;justify-content:space-between;padding:0 4px;background:#F3F8F4}.stp-b{width:36px;height:36px;border:none;border-radius:10px;background:#fff;color:#1F5C3F;font-size:20px;font-weight:700;cursor:pointer}.stp-on{background:#1F5C3F;color:#fff}.stp-v{font-size:17px;font-weight:700}
 .sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surface);color:var(--fg);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);z-index:15;padding:6px;display:flex;flex-direction:column;max-height:320px;overflow-y:auto}
 .sgsub{display:block;font-size:12px;color:var(--muted);font-weight:600}
 .sghead{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;font-size:12px;font-weight:700;color:var(--muted)}
@@ -2003,7 +2004,7 @@ function estateFields(d,e){
     extra.push(dcards('servic',t('servic'),['yes','no'],function(x){return x==='yes'?t('yesO'):t('noO');},d.servic,''));
   }
   if(hasRooms(k)){
-    h+=dcards('rooms',t('rooms'),NUMS(1,8),function(v){return v==='8'?'8+':v;},d.rooms,'errRooms')+dcards('salons',t('salons')+O,NUMS(0,4),function(v){return v==='4'?'4+':v;},d.salons,'')+dcards('hol',t('hol')+O,NUMS(0,3),function(v){return v==='3'?'3+':v;},d.hol,'');
+    h+=dsteppers([{k:'rooms',label:t('rooms'),min:1,max:8},{k:'salons',label:t('salons')+O,min:0,max:4},{k:'hol',label:t('hol')+O,min:0,max:3}],d);
     extra.push(dcards('baths',t('baths')+O,NUMS(0,5),function(v){return v==='5'?'5+':v;},d.baths,''));
   }
   if(k==='apt'||k==='office')extra.push(dcards('floor',t('floor'),['0','1','2','3','4','5'],function(v){return v==='0'?t('rdc'):v==='5'?'5+':v;},d.floor,''));
@@ -2484,6 +2485,18 @@ function fcards(store,key,label,list,lbl,allLbl){
   return '<div class="field" style="grid-column:1/-1"><div class="flabel">'+label+'</div><div class="fchips">'+
    [''].concat(list).map(function(v){return '<button type="button" class="chip" data-a="fpick" data-s="'+store+'" data-k="'+key+'" data-v="'+v+'" aria-pressed="'+(cur===v)+'">'+(v?lbl(v):allLbl)+'</button>';}).join('')+'</div></div>';}
 var HI_IMG={theSet:'/hi/theSet.webp',theiere:'/hi/theiere.webp',plateau:'/hi/plateau.webp',vaisselle:'/hi/vaisselle.webp',marmites:'/hi/marmites.webp',gaz:'/hi/gaz.webp',couverts:'/hi/couverts.webp',ustensiles:'/hi/ustensiles.webp',verres:'/hi/verres.webp',rideaux:'/hi/rideaux.webp',lampe:'/hi/lampe.webp',miroir:'/hi/miroir.webp',tableau:'/hi/tableau.webp',vase:'/hi/vase.webp',horloge:'/hi/horloge.webp',cadre:'/hi/cadre.webp',voilage:'/hi/voilage.webp',chandelier:'/hi/chandelier.webp',plantePot:'/hi/plantePot.webp',statuette:'/hi/statuette.webp',guirlande:'/hi/guirlande.webp',ornementMural:'/hi/ornementMural.webp',coffretDeco:'/hi/coffretDeco.webp',tapis:'/hi/tapis.webp',natte:'/hi/natte.webp',carpette:'/hi/carpette.webp',tapisPriere:'/hi/tapisPriere.webp',tapisBerbere:'/hi/tapisBerbere.webp',tapisShaggy:'/hi/tapisShaggy.webp',tapisCouloir:'/hi/tapisCouloir.webp',tapisBain:'/hi/tapisBain.webp',paillasson:'/hi/paillasson.webp',tableChaises:'/hi/tableChaises.webp',tableManger:'/hi/tableManger.webp',chaises:'/hi/chaises.webp',tableBasse:'/hi/tableBasse.webp',bureau:'/hi/bureau.webp',tableRonde:'/hi/tableRonde.webp',tabouret:'/hi/tabouret.webp',banc:'/hi/banc.webp',tableReunion:'/hi/tableReunion.webp',caissonBureau:'/hi/caissonBureau.webp',armoireArchive:'/hi/armoireArchive.webp',chaiseVisiteur:'/hi/chaiseVisiteur.webp',salonComplet:'/hi/salonComplet.webp',jalsa:'/hi/jalsa.webp',tarkiya:'/hi/tarkiya.webp',moquette:'/hi/moquette.webp',salonEuro:'/hi/salonEuro.webp',assiseEuro:'/hi/assiseEuro.webp',matelasBas:'/hi/matelasBas.webp',coussins:'/hi/coussins.webp',housses:'/hi/housses.webp',fauteuil:'/hi/fauteuil.webp',canapeLit:'/hi/canapeLit.webp',chambre:'/hi/chambre.webp',lit:'/hi/lit.webp',armoire:'/hi/armoire.webp',buffet:'/hi/buffet.webp',canape:'/hi/canape.webp',meubleTv:'/hi/meubleTv.webp',etagere:'/hi/etagere.webp',bibliotheque:'/hi/bibliotheque.webp',vitrine:'/hi/vitrine.webp',coiffeuse:'/hi/coiffeuse.webp',matelas:'/hi/matelas.webp',commode:'/hi/commode.webp',litSuperpose:'/hi/litSuperpose.webp',berceau:'/hi/berceau.webp',chaiseBureau:'/hi/chaiseBureau.webp',portemanteau:'/hi/portemanteau.webp'};
+function dsteppers(items,d){
+  var cols=items.map(function(it){
+    var raw=d[it.k];var v=(raw===undefined||raw===null||raw==='')?null:+raw;
+    var sh=v===null?'—':(v>=it.max?v+'+':String(v));
+    var attr=' data-a="dstep" data-k="'+it.k+'" data-min="'+it.min+'" data-max="'+it.max+'" data-d="';
+    return '<div class="stp-col"><div class="stp-lbl">'+it.label+'</div><div class="stp">'+
+      '<button type="button" class="stp-b" aria-label="−"'+attr+'-1">−</button>'+
+      '<span class="stp-v">'+sh+'</span>'+
+      '<button type="button" class="stp-b stp-on" aria-label="+"'+attr+'1">+</button></div></div>';
+  }).join('');
+  return '<div class="field"><div class="stp-grid">'+cols+'</div>'+(S.errs.rooms?'<div class="err">'+t('errRooms')+'</div>':'')+'</div>';
+}
 function dcards(key,label,list,lbl,cur,errMsg){
   return '<div class="field"><div class="legend" style="font-size:14px">'+label+'</div><div class="fchips">'+
    list.map(function(v){return '<button type="button" class="chip" data-a="dpick" data-k="'+key+'" data-v="'+v+'" aria-pressed="'+(cur===v)+'">'+(key==='hitem'&&HI_IMG[v]?'<img class="hi" src="'+HI_IMG[v]+'" alt="">':'')+lbl(v)+'</button>';}).join('')+'</div>'+
@@ -4549,6 +4562,9 @@ app.addEventListener('click',function(e){
    case 'resetff':S.ff={sub:'',item:'',role:'',offer:'',pmin:'',pmax:''};render(true);break;
    case 'dpick':var dk=el.getAttribute('data-k');
      if(dk==='stype'&&el.getAttribute('data-v')==='pro'&&S.user&&S.user.shop&&!S.draft.sname){S.draft.sname=S.user.shop.name;S.draft.saddr=S.draft.saddr||S.user.shop.market||'';}if(dk==='fsub'&&S.draft.fsub!==el.getAttribute('data-v')){S.draft.fitem='';S.draft.frole='';S.draft.fsize='';}if((dk==='brand'||dk==='vbrand')&&S.draft[dk]!==el.getAttribute('data-v')){S.draft[dk==='brand'?'model':'vmodel']='';}S.draft[dk]=el.getAttribute('data-v');delete S.errs[dk];render(true);break;
+   case 'dstep':var sk=el.getAttribute('data-k'),sd=+el.getAttribute('data-d'),smin=+el.getAttribute('data-min'),smax=+el.getAttribute('data-max');
+     var sc=(S.draft[sk]===undefined||S.draft[sk]==='')?null:+S.draft[sk];var sn=sc===null?smin:sc+sd;
+     if(sn<smin)sn=smin;if(sn>smax)sn=smax;S.draft[sk]=String(sn);delete S.errs[sk];render(true);break;
    case 'vkind':var vv=el.getAttribute('data-v');if(S.draft.vkind!==vv){S.draft.vkind=vv;S.draft.vbrand='';S.draft.vmodel='';}delete S.errs.vkind;render(true);break;
    case 'soon':toast(t('soonT'));break;
    case 'rmph':S.draft.photos.splice(+el.getAttribute('data-i'),1);render(true);break;
