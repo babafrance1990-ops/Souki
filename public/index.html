@@ -1885,7 +1885,7 @@ function vehFields(d,e){
   var F=function(x){rows.push({h:x,full:true});}, P=function(x){rows.push({h:x,full:false});};
   var C=function(key,label,list,lbl,cur,req,errKey){return dcards(key,label+(req?'':O),list,lbl,cur,req?errKey:null);};
   if(k==='moto')F(C('vmtype',t('mtype2'),M2TYPES,function(x){return t('m2_'+x);},d.vmtype,true,'errVsel'));
-  if(VBRANDS[k])F(C('vbrand',t('brand'),VBRANDS[k],function(b){return brandName(b);},d.vbrand,true,'errBrand'));
+  if(VBRANDS[k])F(brandField(d,e,'vbrand'));
   if(k==='rental'){F(brandField(d,e,'vbrand'));F(modelField(d,e,inv,err,'vbrand','vmodel'));}
   if(k==='bus'||k==='truck'||k==='moto')P(txt('fvmodel','vmodel',t('model'),t('vmodelPh_'+k)));
   if(k==='moto')F(C('vcc',t('cc'),CCS,function(x){return x+(x==='250'?'+':'')+' cc';},d.vcc,false));
@@ -1944,13 +1944,14 @@ function brandField(d,e,key){
   return '<div class="field"><div class="legend" style="font-size:14px">'+t('brand')+'</div>'+
    '<button type="button" class="bpbtn" data-a="bpopen" data-k="'+key+'"><span class="bpdot">'+(cur?brandLogo(cur,28):'')+'</span><span class="bptxt'+(cur?'':' ph')+'">'+(cur?esc(brandName(cur)):t('choose'))+'</span>'+svg('<path d="m6 9 6 6 6-6"/>',20)+'</button>'+
    (e[key]?'<div class="err">'+t('errBrand')+'</div>':'')+'</div>';}
+function bpList(){return S.bpKey==='vbrand'?(VBRANDS[S.draft&&S.draft.vkind]||[]):BRANDS;}
 function bpTiles(){
-  var cur=S.draft&&S.draft[S.bpKey||'brand'],list=S.bmore?BRANDS:BRANDS.slice(0,6);
+  var cur=S.draft&&S.draft[S.bpKey||'brand'],all=bpList(),list=S.bmore?all:all.slice(0,6);
   return list.map(function(b){
     return '<button type="button" class="bptile'+(cur===b?' on':'')+'" data-a="bpset" data-v="'+b+'"><span class="bpdot">'+brandLogo(b,30)+'</span><span class="bpn">'+esc(brandName(b))+'</span></button>';}).join('');}
 function bpickHTML(){
   if(!S.bpick)return '';
-  var ar=S.lang==='ar',n=BRANDS.length-6;
+  var ar=S.lang==='ar',n=bpList().length-6;
   return '<div class="sheet-wrap ontop" data-a="bpclose"><div class="sheet bpsheet" role="dialog" aria-modal="true" aria-label="'+t('brand')+'" data-stop="1">'+
    '<div class="row between fshead"><h2>'+t('brand')+'</h2><button type="button" class="fsx" data-a="bpclose" aria-label="'+t('close')+'">'+svg(I.close,22)+'</button></div>'+
    '<div class="bpgrid">'+bpTiles()+'</div>'+
