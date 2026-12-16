@@ -1125,7 +1125,8 @@ function modelField(d,e,inv,err){
   if(other)h+='<input id="fmodel" class="inp" data-f="model" maxlength="30" value="'+esc(d.model)+'" placeholder="'+t('modelPh')+'"'+inv('model')+'>';
   return h+err('model','errModel')+'</div>';}
 var CONDS=['new','vgood','good','fair','repair'];
-function brandName(b){return b==='Autre'&&S.lang==='ar'?'أخرى':b;}
+var BRAND_AR={Toyota:'تويوتا',Mercedes:'مرسيدس',Hyundai:'هيونداي',Renault:'رينو',Peugeot:'بيجو',Nissan:'نيسان','Land Rover':'لاند روفر',Kia:'كيا',Mitsubishi:'ميتسوبيشي',Ford:'فورد',Suzuki:'سوزوكي',Volkswagen:'فولكس فاغن',Honda:'هوندا',Isuzu:'إيسوزو',Volvo:'فولفو',MAN:'مان',Scania:'سكانيا',DAF:'داف',Iveco:'إيفيكو',TVS:'تي في إس',Bajaj:'باجاج',Yamaha:'ياماها',Haojue:'هاوجو',KTM:'كيه تي إم',Autre:'أخرى',Samsung:'سامسونغ',Apple:'آبل',Tecno:'تكنو',Infinix:'إنفينكس',Itel:'آيتل',Xiaomi:'شاومي',Huawei:'هواوي',Oppo:'أوبو',LG:'إل جي',Sony:'سوني',Hisense:'هايسنس',TCL:'تي سي إل',Philips:'فيليبس',Microsoft:'مايكروسوفت',Nintendo:'نينتندو',Valve:'فالف',Midea:'ميديا',Haier:'هاير',Beko:'بيكو',Whirlpool:'ويرلبول',Condor:'كوندور',HP:'إتش بي',Dell:'ديل',Lenovo:'لينوفو',Asus:'أسوس',Acer:'إيسر',MSI:'إم إس آي',Toshiba:'توشيبا'};
+function brandName(b){return S.lang==='ar'&&BRAND_AR[b]?BRAND_AR[b]:b;}
 function carMeta(a){return a.car?a.car.year+' · '+num(a.car.km)+' '+U('km'):'';}
 
 var HOODS=[['Tevragh Zeina','تفرغ زينة'],['Ksar','لكصر'],['Teyarett','تيارت'],['Toujounine','توجنين'],['Dar Naim','دار النعيم'],['Sebkha','السبخة'],['El Mina','الميناء'],['Arafat','عرفات'],['Riyadh','الرياض']];
@@ -1628,7 +1629,7 @@ var XF={
   L.push({k:'model',txt:t('model'),ph:t('modelPh'),m:function(a,v){var o=mmOf(a);return inc((o.brand||'')+' '+(o.model||'')+' '+a.title,v);}});
   return L;},
  menager:function(f){return [
-  {k:'brand',c:HBRANDS.filter(function(b){return b!=='Autre';}),l:function(x){return x;},t:t('brand'),m:function(a,v){return a.home&&a.home.brand===v;}},
+  {k:'brand',c:HBRANDS.filter(function(b){return b!=='Autre';}),l:function(x){return brandName(x);},t:t('brand'),m:function(a,v){return a.home&&a.home.brand===v;}},
   {k:'deliv',tog:t('o_deliv'),m:delivOf}];},
  maison:function(f){return [
   {k:'cond',c:CONDS,l:function(x){return t('c_'+x);},t:t('cond'),m:function(a,v){return a.home&&a.home.cond===v;}},
