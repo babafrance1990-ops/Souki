@@ -239,7 +239,7 @@ textarea.inp{height:auto;padding:12px 14px;resize:none;line-height:1.5}
 .inp[aria-invalid="true"]{border-color:var(--danger);border-width:2px}
 .err{color:var(--danger);font-size:13px;font-weight:600}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.photos{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.photos .pslot,.photos .addph{flex:0 0 64px;width:64px;height:64px;aspect-ratio:auto}
 .pslot{aspect-ratio:1;border-radius:12px;background:var(--ph);position:relative;overflow:hidden}
 .pslot img{width:100%;height:100%;object-fit:cover}
 .pslot button{position:absolute;top:4px;inset-inline-end:4px;width:28px;height:28px;border-radius:14px;border:none;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1}
@@ -641,7 +641,7 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 .hone .hcityA{display:none!important}.hdr.hhome .hrow1{display:none!important}.hdr.hhome.hcl .actrow{display:none!important}.hdr.hhome.hcl .hrowA .logo,.hdr.hhome.hcl .hrowA .pill{display:none!important}
 .hdr.hhome .actrow .fbtn:not(.hbtn),.hdr.hhome .actrow .achip{display:none!important}
 @media (min-width:600px){.photos{grid-template-columns:repeat(auto-fill,110px);justify-content:start}#pf .sec{max-width:760px;margin:0 auto;width:100%}}
-.pwrap{position:relative}.pwrap .inp{padding-inline-end:130px}.psuf{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;color:var(--muted);pointer-events:none;white-space:nowrap}
+.pwrap{position:relative}.pwrap .inp{padding-inline-end:130px}.psuf{position:absolute;left:auto;right:12px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;color:var(--muted);pointer-events:none;white-space:nowrap}
 .reqline{font-weight:800;font-size:14px;padding:2px 2px 0}.reqline.miss{color:var(--danger)}.reqline.ok{color:var(--brand)}
 .hdr.hhome{position:sticky!important;top:0}
 .catovf{padding:12px 16px;border-top:1px solid var(--line);background:var(--surface)}#catsubov{display:flex;flex-direction:column;gap:12px;margin-top:14px}
@@ -3090,8 +3090,8 @@ V.post=function(){
    (S.draftRestored&&!S.editId&&st===1?'<div class="tip" style="background:var(--tint);color:var(--fg);align-items:center"><p style="flex:1">'+t('draftBack')+'</p><button type="button" class="linkbtn" data-a="cleardraft" style="color:var(--brand);flex-shrink:0">'+t('draftClear')+'</button></div>':'')+
    /* Présentation (titre, photos, description) avant la catégorie : Bi3li peut proposer la catégorie d'après le texte */
    step(2,'<div class="field"><div class="legend">'+t('photos')+' <span class="meta" style="font-weight:400">'+t('upTo')+'</span></div>'+(d.cat==='immo'?'<div class="meta" style="font-weight:700;color:var(--brand)">'+t('ph3Hint')+'</div>':'')+'<div class="photos">'+ph+add+'</div>'+(d.cat==='auto'&&d.photos.length?'<button class="btn small" data-a="plate" style="align-self:flex-start;margin-top:8px">'+svg(I.shield||I.eye||I.cam,16)+rt('plBtn')+'</button>':'')+(e.photos?'<div class="err">'+t('errPh3')+'</div>':'')+'<div class="meta">'+t('compress')+'</div></div>'+
-     '<div class="field"><label for="ftitle">'+t('title')+O+'</label><input id="ftitle" class="inp" data-f="title" maxlength="70" value="'+esc(d.title===d._autoT?'':d.title)+'" placeholder="'+esc(titlePh(d))+'"'+(e.title?' aria-invalid="true"':'')+'>'+(e.title?'<div class="err">'+t('errTitle')+'</div>':'')+(d.cat&&autoTitle(d)?'<div class="meta">'+esc(t('titleAuto').replace('{x}',autoTitle(d)))+'</div>':'')+'</div>'+
-     '<div class="field"><label for="fdesc">'+t('desc')+O+'</label><textarea id="fdesc" class="inp" rows="3" data-f="desc" maxlength="1000" placeholder="'+esc(descPh(d))+'">'+esc(d.desc)+'</textarea><div class="meta">'+t('descVoice')+'</div></div>'+
+     '<div class="field"><label for="ftitle">'+t('title')+O+'</label><input id="ftitle" class="inp" style="height:40px" data-f="title" maxlength="70" value="'+esc(d.title===d._autoT?'':d.title)+'" placeholder="'+esc(titlePh(d))+'"'+(e.title?' aria-invalid="true"':'')+'>'+(e.title?'<div class="err">'+t('errTitle')+'</div>':'')+(d.cat&&autoTitle(d)?'<div class="meta">'+esc(t('titleAuto').replace('{x}',autoTitle(d)))+'</div>':'')+'</div>'+
+     '<div class="field"><label for="fdesc">'+t('desc')+O+'</label><textarea id="fdesc" class="inp" rows="1" style="min-height:44px;field-sizing:content" data-f="desc" maxlength="1000" placeholder="'+esc(descPh(d))+'">'+esc(d.desc)+'</textarea><div class="meta">'+t('descVoice')+'</div></div>'+
      '<details id="meddet" class="detmore"'+((S.medOpen||d.video||d.voice||S.vidUrl||S.vidBusy!=null||S.rec)?' open':'')+'><summary>'+svg(I.plus||'<path d="M12 5v14M5 12h14"/>',18)+t('medMore')+'</summary>'+
      videoField(d)+'<div class="field"><div class="legend">'+t('voiceLbl')+O+'</div>'+voice+'<div class="meta">'+t('voiceHelp')+'</div></div></details>')+
    step(1,(function(){
@@ -3112,7 +3112,7 @@ V.post=function(){
      '<div class="pwrap"><input id="fprice" class="inp" data-f="price" inputmode="numeric" value="'+esc(d.price)+'" placeholder="200000"'+(e.price?' aria-invalid="true"':'')+'><span class="psuf">'+rt(d.punit==='old'?'puOldS':'puNewS')+'</span></div>'+(e.price?'<div class="err">'+t('errPrice')+'</div>':'')+
      '<div id="phint">'+priceBox(d)+'</div><div id="pwarn">'+priceWarnHTML(d)+'</div>'+
      /* comme l'application : 3 petites pastilles sous le prix (à discuter, livraison, sans prix) */
-     '<div class="pchips">'+pchip('nego',rt('pcNego'))+pchip('deliv',rt('pcDeliv'))+pchip('hidep',rt('pcHide'))+'</div>'+
+     '<div class="pchips">'+pchip('deliv',rt('pcDeliv'))+pchip('hidep',rt('pcHide'))+'</div>'+
      (d.deliv?'<input id="fdelivn" class="inp" data-f="delivNote" maxlength="80" value="'+esc(d.delivNote||'')+'" placeholder="'+t('delivNotePh')+'" aria-label="'+t('delivNoteL')+'">':'')+'</div>'+
      (S.prefilled&&!S.editId?'<div class="tip" style="background:var(--tint);color:var(--fg);align-items:center"><span>'+svg(I.check,18,2.5)+'</span><p style="flex:1;margin:0">'+t('prefilled')+'</p></div>':'')+
      '<div class="field"><label for="fcity">'+t('city')+'</label><select id="fcity" class="inp" data-f="city">'+cityOpts+'</select></div>'+
@@ -4268,7 +4268,7 @@ function newDraft(){return {photos:[],title:'',cat:S.cat||'',price:'',city:S.cit
   pdtype:'',pbrand:'',pmodel:'',pstorage:'',pram:'',pcond:'',pcolor:'',pbatt:'',pdual:'',punlock:'',pincl:[],pimei:'',
   deliv:false,delivNote:'',ssub:'',soffer:'offer',sarea:'',shome:false,vdriver:false,
   ctype:'',cfrom:'',cto:'',cdate:'',ctime:'',cseats:'',ccar:'',cstops:'',cbags:'',cclim:false,cwomen:false,
-  species:'',count:'1',sex:'',age:'',breed:'',tabaski:false,delivery:false,punit:'',nego:true,hidep:false,near:'',voice:'',mtype:'',mbrand:'',mmodel:'',mcond:'',msize:'',msmart:'',mres:'',mpads:'',mgames:'',mcpu:'',mram:'',mstorage:'',mstype:'',mscreen:'',macc:'',mcompat:'',hsub:'',hitem:'',hcond:'',hqty:'',hdims:'',hmat:'',hcolor:'',hbrand:'',hcap:'',hdeliv:false,vkind:'',vbrand:'',vmodel:'',vyear:'',vkm:'',vfuel:'',vseats:'',vttype:'',vload:'',vmtype:'',vcc:'',vbtype:'',vpart:'',vcompat:'',vservice:'',vhours:'',vhome:false,vcond:'',mosub:'',moitem:'',mopub:'',mosize:'',mofabric:'',mocolor:'',mobrand:'',mometal:'',moweight:'',mohand:false,mocond:'',fsub:'',fitem:'',fage:'',fgender:'',fsize:'',fcond:'',foffer:'',frole:'',fsched:'',fexp:'',flangs:[],joffer:'',jcontract:'',jtime:'',jsector:'',jfunc:'',jexp:'',jedu:'',stype:(S.user&&S.user.shop)?'pro':'part',sname:(S.user&&S.user.shop)?S.user.shop.name:'',saddr:(S.user&&S.user.shop)?(S.user.shop.market||''):'',pub:'',comm:'',avance:'',caution:'',dur:'',ilot:'',lot:'',dimL:'',dimW:'',built:'',servic:''};}
+  species:'',count:'1',sex:'',age:'',breed:'',tabaski:false,delivery:false,punit:'',nego:false,hidep:false,near:'',voice:'',mtype:'',mbrand:'',mmodel:'',mcond:'',msize:'',msmart:'',mres:'',mpads:'',mgames:'',mcpu:'',mram:'',mstorage:'',mstype:'',mscreen:'',macc:'',mcompat:'',hsub:'',hitem:'',hcond:'',hqty:'',hdims:'',hmat:'',hcolor:'',hbrand:'',hcap:'',hdeliv:false,vkind:'',vbrand:'',vmodel:'',vyear:'',vkm:'',vfuel:'',vseats:'',vttype:'',vload:'',vmtype:'',vcc:'',vbtype:'',vpart:'',vcompat:'',vservice:'',vhours:'',vhome:false,vcond:'',mosub:'',moitem:'',mopub:'',mosize:'',mofabric:'',mocolor:'',mobrand:'',mometal:'',moweight:'',mohand:false,mocond:'',fsub:'',fitem:'',fage:'',fgender:'',fsize:'',fcond:'',foffer:'',frole:'',fsched:'',fexp:'',flangs:[],joffer:'',jcontract:'',jtime:'',jsector:'',jfunc:'',jexp:'',jedu:'',stype:(S.user&&S.user.shop)?'pro':'part',sname:(S.user&&S.user.shop)?S.user.shop.name:'',saddr:(S.user&&S.user.shop)?(S.user.shop.market||''):'',pub:'',comm:'',avance:'',caution:'',dur:'',ilot:'',lot:'',dimL:'',dimW:'',built:'',servic:''};}
 function bumpWait(a){var last=a.bumpedAt||a.t;return Math.max(0,Math.ceil((last+7*864e5-Date.now())/864e5));}
 function bumpBtn(a){var w=bumpWait(a);return w?'<button class="btn small" data-a="bumpinfo" data-v="'+w+'" style="opacity:.6">'+svg(I.clock,14)+t('bumpIn').replace('{n}',w)+'</button>'
   :'<button class="btn small primary" data-a="bump" data-id="'+a.id+'">'+svg('<path d="M12 19V5M5 12l7-7 7 7"/>',16,2.5)+t('bump')+'</button>';}
