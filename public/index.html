@@ -3054,7 +3054,7 @@ function similarHTML(a){var all=(typeof allAds==='function'?allAds():[])||[];
   return '<h2>'+(S.lang==='ar'?'إعلانات مشابهة':'Annonces similaires')+'</h2><div class="hrow">'+L.map(card).join('')+'</div>';}
 
 // Champs importants juste sous la catégorie ; le reste est replié dans « Plus de détails » (seulement pour auto, téléphone et immobilier)
-var TOPK={auto:['brand','model','year','vbrand','vmodel','vyear'],tel:['pbrand','pmodel','pstorage'],immo:['rooms','salons']};
+var TOPK={auto:['brand','model','year','vbrand','vmodel','vyear'],tel:['pbrand','pmodel','pstorage'],multi:['mbrand'],immo:['rooms','salons']};
 function catfHTML(d,e){
   var raw=(d.cat==='serv'?servFields(d,e):'')+(d.cat==='covoit'?covoitFields(d,e):'')+(d.cat==='auto'?vehFields(d,e):'')+(d.cat==='immo'?estateFields(d,e):'')+(d.cat==='tel'?phoneFields(d,e):'')+(isMM(d.cat)?multiFields(d,e):'')+(d.cat==='maison'||d.cat==='menager'?homeFields(d,e):'')+(d.cat==='beaute'?beautyFields(d,e):'')+(d.cat==='equip'?equipFields(d,e):'')+(d.cat==='alim'?alimFields(d,e):'')+(d.cat==='mode'?modeFields(d,e):'')+(d.cat==='fam'?famFields(d,e):'')+(d.cat==='job'?jobFields(d,e):'')+(d.cat==='anim'?animFields(d,e):'');
   var keys=TOPK[d.cat];
