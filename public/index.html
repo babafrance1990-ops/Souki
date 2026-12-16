@@ -4262,7 +4262,15 @@ function splitPostForm(){
     hold=document.createElement('div');hold.style.display='none';hold.setAttribute('aria-hidden','true');
     mains.forEach(function(x){hold.appendChild(x);});
     cf.appendChild(hold);
-    if(ovb&&S.catOpen){ovb.innerHTML='';Array.prototype.slice.call(hold.children).forEach(function(x){ovb.appendChild(x.cloneNode(true));});Array.prototype.slice.call(ovb.querySelectorAll('details')).forEach(function(dt){dt.open=true;});}
+    if(ovb&&S.catOpen){ovb.innerHTML='';
+      /* La fenêtre ne montre que les choix de sous-catégorie : jamais le bloc « Plus de détails » (il est dans le formulaire) */
+      var seen=[];
+      Array.prototype.slice.call(hold.children).forEach(function(x){
+        var picks=x.tagName==='DETAILS'?Array.prototype.slice.call(x.querySelectorAll(mk)):[x];
+        picks.forEach(function(el){
+          var f=x.tagName==='DETAILS'?(el.closest('.field')||el):x;
+          if(seen.indexOf(f)>-1)return;seen.push(f);ovb.appendChild(f.cloneNode(true));});});
+    }
     /* Le bouton Valider n'est actif qu'une fois tous les niveaux de choix faits */
     var res=subGroupsOK(hold,mk);S.subDom={cat:S.draft.cat,n:res.n,ok:res.ok};
     var vb=app.querySelector('[data-a="catvalid"]');if(vb)vb.disabled=!subOK(S.draft);
