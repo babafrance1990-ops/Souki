@@ -1124,13 +1124,15 @@ var MODELS={
  Ford:['Ranger','Focus','Fiesta','Explorer','Escape','Transit'],
  'Land Rover':['Range Rover','Range Rover Sport','Evoque','Discovery','Defender'],
  Volkswagen:['Golf','Polo','Passat','Jetta','Tiguan','Touareg']};
-function modelField(d,e,inv,err){
-  var ml=MODELS[d.brand]||[],inList=!!d.model&&ml.indexOf(d.model)>-1,other=!!d.brand&&(!ml.length||!!d.modelOther||(!!d.model&&!inList));
-  var h='<div class="field"><label for="'+(ml.length||!d.brand?'fmodelsel':'fmodel')+'">'+t('model')+'</label>';
-  if(!d.brand)h+='<select id="fmodelsel" class="inp" disabled><option>'+t('brandFirst')+'</option></select>';
-  else if(ml.length)h+='<select id="fmodelsel" class="inp" data-f="modelsel"'+(other?'':inv('model'))+'><option value="">'+t('choose')+'</option>'+ml.map(function(m){return '<option value="'+m+'"'+(inList&&d.model===m?' selected':'')+'>'+mlab(m)+'</option>';}).join('')+'<option value="__other"'+(other?' selected':'')+'>'+t('otherModel')+'</option></select>';
-  if(other)h+='<input id="fmodel" class="inp" data-f="model" maxlength="30" value="'+esc(d.model)+'" placeholder="'+t('modelPh')+'"'+inv('model')+'>';
-  return h+err('model','errModel')+'</div>';}
+function modelField(d,e,inv,err,bk,mk){
+  bk=bk||'brand';mk=mk||'model';
+  var ok=mk==='model'?'modelOther':mk+'Other',pid='f'+mk;
+  var ml=MODELS[d[bk]]||[],inList=!!d[mk]&&ml.indexOf(d[mk])>-1,other=!!d[bk]&&(!ml.length||!!d[ok]||(!!d[mk]&&!inList));
+  var h='<div class="field"><label for="'+(ml.length||!d[bk]?pid+'sel':pid)+'">'+t('model')+'</label>';
+  if(!d[bk])h+='<select id="'+pid+'sel" class="inp" disabled><option>'+t('brandFirst')+'</option></select>';
+  else if(ml.length)h+='<select id="'+pid+'sel" class="inp" data-f="'+mk+'sel"'+(other?'':inv(mk))+'><option value="">'+t('choose')+'</option>'+ml.map(function(m){return '<option value="'+m+'"'+(inList&&d[mk]===m?' selected':'')+'>'+mlab(m)+'</option>';}).join('')+'<option value="__other"'+(other?' selected':'')+'>'+t('otherModel')+'</option></select>';
+  if(other)h+='<input id="'+pid+'" class="inp" data-f="'+mk+'" maxlength="30" value="'+esc(d[mk])+'" placeholder="'+t('modelPh')+'"'+inv(mk)+'>';
+  return h+err(mk,'errModel')+'</div>';}
 var CONDS=['new','vgood','good','fair','repair'];
 var BRAND_AR={Toyota:'تويوتا',Mercedes:'مرسيدس',Hyundai:'هيونداي',Renault:'رينو',Peugeot:'بيجو',Nissan:'نيسان','Land Rover':'لاند روفر',Kia:'كيا',Mitsubishi:'ميتسوبيشي',Ford:'فورد',Suzuki:'سوزوكي',Volkswagen:'فولكس فاغن',Honda:'هوندا',Isuzu:'إيسوزو',Volvo:'فولفو',MAN:'مان',Scania:'سكانيا',DAF:'داف',Iveco:'إيفيكو',TVS:'تي في إس',Bajaj:'باجاج',Yamaha:'ياماها',Haojue:'هاوجو',KTM:'كيه تي إم',Autre:'أخرى',Samsung:'سامسونغ',Apple:'آبل',Tecno:'تكنو',Infinix:'إنفينكس',Itel:'آيتل',Xiaomi:'شاومي',Huawei:'هواوي',Oppo:'أوبو',LG:'إل جي',Sony:'سوني',Hisense:'هايسنس',TCL:'تي سي إل',Philips:'فيليبس',Microsoft:'مايكروسوفت',Nintendo:'نينتندو',Valve:'فالف',Midea:'ميديا',Haier:'هاير',Beko:'بيكو',Whirlpool:'ويرلبول',Condor:'كوندور',HP:'إتش بي',Dell:'ديل',Lenovo:'لينوفو',Asus:'أسوس',Acer:'إيسر',MSI:'إم إس آي',Toshiba:'توشيبا'};
 function brandName(b){return S.lang==='ar'&&BRAND_AR[b]?BRAND_AR[b]:b;}
@@ -1884,7 +1886,7 @@ function vehFields(d,e){
   var C=function(key,label,list,lbl,cur,req,errKey){return dcards(key,label+(req?'':O),list,lbl,cur,req?errKey:null);};
   if(k==='moto')F(C('vmtype',t('mtype2'),M2TYPES,function(x){return t('m2_'+x);},d.vmtype,true,'errVsel'));
   if(VBRANDS[k])F(C('vbrand',t('brand'),VBRANDS[k],function(b){return brandName(b);},d.vbrand,true,'errBrand'));
-  if(k==='rental')P(txt('fvmodel','vmodel',t('model'),'Toyota Corolla, Hilux…'));
+  if(k==='rental'){F(brandField(d,e,'vbrand'));F(modelField(d,e,inv,err,'vbrand','vmodel'));}
   if(k==='bus'||k==='truck'||k==='moto')P(txt('fvmodel','vmodel',t('model'),t('vmodelPh_'+k)));
   if(k==='moto')F(C('vcc',t('cc'),CCS,function(x){return x+(x==='250'?'+':'')+' cc';},d.vcc,false));
   if(k==='bus'||k==='truck'||k==='moto')P(txt('fvyear','vyear',t('year'),'2015',num4,k==='moto'?'':'errYear'));
@@ -1937,13 +1939,13 @@ function carFilters(){
 // Marque de voiture : une ligne (logo + nom) qui ouvre un écran de choix avec recherche
 var BLOGO={Ford:'/brands/ford.webp','Land Rover':'/brands/land-rover.webp',Isuzu:'/brands/isuzu.webp',Mercedes:'/brands/mercedes.webp'};
 function brandLogo(b,sz){return BLOGO[b]?'<img src="'+BLOGO[b]+'" alt="" width="'+sz+'" height="'+sz+'" style="object-fit:contain">':'<span style="font-weight:800;color:var(--brand);font-size:12px">'+esc(b.slice(0,2).toUpperCase())+'</span>';}
-function brandField(d,e){
-  var cur=d.brand;
+function brandField(d,e,key){
+  key=key||'brand';var cur=d[key];
   return '<div class="field"><div class="legend" style="font-size:14px">'+t('brand')+'</div>'+
-   '<button type="button" class="bpbtn" data-a="bpopen"><span class="bpdot">'+(cur?brandLogo(cur,28):'')+'</span><span class="bptxt'+(cur?'':' ph')+'">'+(cur?esc(brandName(cur)):t('choose'))+'</span>'+svg('<path d="m6 9 6 6 6-6"/>',20)+'</button>'+
-   (e.brand?'<div class="err">'+t('errBrand')+'</div>':'')+'</div>';}
+   '<button type="button" class="bpbtn" data-a="bpopen" data-k="'+key+'"><span class="bpdot">'+(cur?brandLogo(cur,28):'')+'</span><span class="bptxt'+(cur?'':' ph')+'">'+(cur?esc(brandName(cur)):t('choose'))+'</span>'+svg('<path d="m6 9 6 6 6-6"/>',20)+'</button>'+
+   (e[key]?'<div class="err">'+t('errBrand')+'</div>':'')+'</div>';}
 function bpTiles(){
-  var cur=S.draft&&S.draft.brand,list=S.bmore?BRANDS:BRANDS.slice(0,6);
+  var cur=S.draft&&S.draft[S.bpKey||'brand'],list=S.bmore?BRANDS:BRANDS.slice(0,6);
   return list.map(function(b){
     return '<button type="button" class="bptile'+(cur===b?' on':'')+'" data-a="bpset" data-v="'+b+'"><span class="bpdot">'+brandLogo(b,30)+'</span><span class="bpn">'+esc(brandName(b))+'</span></button>';}).join('');}
 function bpickHTML(){
@@ -4421,10 +4423,10 @@ app.addEventListener('click',function(e){
    case 'post':startPost();break;
    case 'fav':var i=S.favs.indexOf(id);if(i>-1){S.favs.splice(i,1);toast(t('removeFav'));}else{S.favs.unshift(id);toast(t('addFav'));}saveFavs();render(true);break;
    case 'contact':S.sheet=el.getAttribute('data-k');pingAd(S.id,S.sheet);render(true);break;
-   case 'bpopen':S.bpick=true;S.bmore=false;render(true);break;
+   case 'bpopen':S.bpick=true;S.bpKey=el.getAttribute('data-k')||'brand';S.bmore=false;render(true);break;
    case 'bpmore':S.bmore=!S.bmore;render(true);break;
    case 'bpclose':S.bpick=false;render(true);break;
-   case 'bpset':var bv=el.getAttribute('data-v');if(S.draft&&S.draft.brand!==bv){S.draft.model='';S.draft.modelOther=false;}if(S.draft)S.draft.brand=bv;delete S.errs.brand;S.bpick=false;render(true);break;
+   case 'bpset':var bv=el.getAttribute('data-v'),bk2=S.bpKey||'brand',mk2=bk2==='brand'?'model':'vmodel';if(S.draft&&S.draft[bk2]!==bv){S.draft[mk2]='';S.draft[mk2==='model'?'modelOther':'vmodelOther']=false;}if(S.draft)S.draft[bk2]=bv;delete S.errs[bk2];S.bpick=false;render(true);break;
    case 'closesheet':S.sheet=null;render(true);break;
    case 'copy':var q=app.querySelector('#qtxt'),txt=q?q.textContent:'';
      var sel=function(){var r=document.createRange();r.selectNodeContents(q);var s=window.getSelection();s.removeAllRanges();s.addRange(r);};
@@ -4688,7 +4690,7 @@ app.addEventListener('input',function(e){
   var lf=el.getAttribute('data-l');if(lf){S.login[lf]=lf==='name'||lf==='pass'?el.value:el.value.replace(/\D/g,'');if(lf!=='name'&&el.value!==S.login[lf])el.value=S.login[lf];}
 });
 app.addEventListener('change',function(e){
-  var el0=e.target;if(el0.getAttribute('data-f')==='modelsel'&&S.draft){var mv=el0.value;S.draft.modelOther=mv==='__other';S.draft.model=mv==='__other'?'':mv;delete S.errs.model;render(true);if(S.draft.modelOther){var fm=app.querySelector('#fmodel');if(fm)fm.focus();}return;}
+  var el0=e.target;var dfv=el0.getAttribute('data-f');if(dfv&&/modelsel$/.test(dfv)&&S.draft){var mk2=dfv.slice(0,-3),ok2=mk2==='model'?'modelOther':mk2+'Other',mv=el0.value;S.draft[ok2]=mv==='__other';S.draft[mk2]=mv==='__other'?'':mv;delete S.errs[mk2];render(true);if(S.draft[ok2]){var fm=app.querySelector('#f'+mk2);if(fm)fm.focus();}return;}
   var el=e.target;
   if(el.id==='city'){S.city=el.value;S.hood='';render(true);return;}
   if(el.id==='hoodsel'){S.hood=el.value;app.querySelector('#list').innerHTML=listHTML();return;}
