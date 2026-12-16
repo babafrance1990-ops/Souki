@@ -3052,6 +3052,23 @@ function similarHTML(a){var all=(typeof allAds==='function'?allAds():[])||[];
   if(!L.length)return '';
   return '<h2>'+(S.lang==='ar'?'إعلانات مشابهة':'Annonces similaires')+'</h2><div class="hrow">'+L.map(card).join('')+'</div>';}
 
+// Champs importants juste sous la catégorie ; le reste est replié dans « Plus de détails » (seulement pour auto, téléphone et immobilier)
+var TOPK={auto:['brand','model','year','vbrand','vmodel','vyear'],tel:['pbrand','pstorage'],immo:['rooms']};
+function catfHTML(d,e){
+  var raw=(d.cat==='serv'?servFields(d,e):'')+(d.cat==='covoit'?covoitFields(d,e):'')+(d.cat==='auto'?vehFields(d,e):'')+(d.cat==='immo'?estateFields(d,e):'')+(d.cat==='tel'?phoneFields(d,e):'')+(isMM(d.cat)?multiFields(d,e):'')+(d.cat==='maison'||d.cat==='menager'?homeFields(d,e):'')+(d.cat==='beaute'?beautyFields(d,e):'')+(d.cat==='equip'?equipFields(d,e):'')+(d.cat==='alim'?alimFields(d,e):'')+(d.cat==='mode'?modeFields(d,e):'')+(d.cat==='fam'?famFields(d,e):'')+(d.cat==='job'?jobFields(d,e):'')+(d.cat==='anim'?animFields(d,e):'');
+  var keys=TOPK[d.cat];
+  if(!keys)return '<div id="catf">'+raw+'</div>';
+  var box=document.createElement('div');box.innerHTML=raw;
+  var top=document.createElement('div');
+  var sel=keys.map(function(k){return '[data-k="'+k+'"],[data-f="'+k+'"]';}).join(',');
+  Array.prototype.slice.call(box.querySelectorAll(sel)).forEach(function(el){
+    var f=el.closest('.field')||el;
+    if(box.contains(f))top.appendChild(f);
+  });
+  if(!top.children.length)return '<div id="catf">'+raw+'</div>';
+  var more=box.innerHTML.trim();
+  return '<div id="catf"><div class="topf">'+top.innerHTML+'</div>'+(more?'<details class="detmore"><summary>'+(S.lang==='ar'?'تفاصيل إضافية':'Plus de détails')+'</summary>'+more+'</details>':'')+'</div>';
+}
 V.post=function(){
   var d=S.draft,e=S.errs;
   var subWrap=false; /* les sous-catégories se choisissent dans la fenêtre catégorie */
@@ -3107,7 +3124,7 @@ V.post=function(){
      return '<div class="field">'+(S.editId?grid:fieldBtn)+(d.cat||S.editId?'':'<div id="catsug">'+catSugHTML()+'</div>')+(e.cat?'<div class="err">'+t('errCat')+'</div>':'')+'</div>'+ov;
    })()+
      /* import d'annonce retiré du formulaire (décision du 02/12/2026) */
-     (subWrap?'<details id="catdet" class="detmore"'+(S.catDetOpen?' open':'')+'><summary>'+(S.lang==="ar"?'اختيار الفئة الفرعية':'Choisir la sous-catégorie')+'</summary>':'')+'<div id="catf">'+(d.cat==='serv'?servFields(d,e):'')+(d.cat==='covoit'?covoitFields(d,e):'')+(d.cat==='auto'?vehFields(d,e):'')+(d.cat==='immo'?estateFields(d,e):'')+(d.cat==='tel'?phoneFields(d,e):'')+(isMM(d.cat)?multiFields(d,e):'')+(d.cat==='maison'||d.cat==='menager'?homeFields(d,e):'')+(d.cat==='beaute'?beautyFields(d,e):'')+(d.cat==='equip'?equipFields(d,e):'')+(d.cat==='alim'?alimFields(d,e):'')+(d.cat==='mode'?modeFields(d,e):'')+(d.cat==='fam'?famFields(d,e):'')+(d.cat==='job'?jobFields(d,e):'')+(d.cat==='anim'?animFields(d,e):'')+'</div>'+(subWrap?'</details>':''))+
+     (subWrap?'<details id="catdet" class="detmore"'+(S.catDetOpen?' open':'')+'><summary>'+(S.lang==="ar"?'اختيار الفئة الفرعية':'Choisir la sous-catégorie')+'</summary>':'')+catfHTML(d,e)+(subWrap?'</details>':''))+
    step(3,'<div class="field"><label for="fprice">'+(d.cat==='immo'&&d.deal==='rent'?t('rent'):d.cat==='auto'&&d.vkind==='service'?t('priceFrom'):d.cat==='auto'&&d.vkind==='rental'?t('priceDay'):d.cat==='serv'?t('tarif'):d.cat==='fam'&&isFamService(d.fsub)?t('salary'):d.cat==='job'?t(d.joffer==='demand'?'salaryW':'salaryM'):d.cat==='covoit'?t(d.ctype==='demand'?'budgetPlace':'pricePlace'):t('price'))+'</label>'+
      '<div class="pwrap"><input id="fprice" class="inp" data-f="price" inputmode="numeric" value="'+esc(d.price)+'" placeholder="200000"'+(e.price?' aria-invalid="true"':'')+'><span class="psuf">'+rt(d.punit==='old'?'puOldS':'puNewS')+'</span></div>'+(e.price?'<div class="err">'+t('errPrice')+'</div>':'')+
      '<div id="phint">'+priceBox(d)+'</div><div id="pwarn">'+priceWarnHTML(d)+'</div>'+
