@@ -3128,7 +3128,7 @@ V.post=function(){
      return '<div class="field">'+(S.editId?grid:fieldBtn)+(d.cat||S.editId?'':'<div id="catsug">'+catSugHTML()+'</div>')+(e.cat?'<div class="err">'+t('errCat')+'</div>':'')+'</div>'+ov;
    })()+
      /* import d'annonce retiré du formulaire (décision du 02/12/2026) */
-     (subWrap?'<details id="catdet" class="detmore"'+(S.catDetOpen?' open':'')+'><summary>'+(S.lang==="ar"?'اختيار الفئة الفرعية':'Choisir la sous-catégorie')+'</summary>':'')+catfHTML(d,e)+(subWrap?'</details>':''))+
+     (subWrap?'<details id="catdet" class="detmore"'+(S.catDetOpen?' open':'')+'><summary>'+(S.lang==="ar"?'اختيار الفئة الفرعية':'Choisir la sous-catégorie')+'</summary>':'')+(subWrap?'</details>':''))+
    step(3,'<div class="field"><label for="fprice">'+(d.cat==='immo'&&d.deal==='rent'?t('rent'):d.cat==='auto'&&d.vkind==='service'?t('priceFrom'):d.cat==='auto'&&d.vkind==='rental'?t('priceDay'):d.cat==='serv'?t('tarif'):d.cat==='fam'&&isFamService(d.fsub)?t('salary'):d.cat==='job'?t(d.joffer==='demand'?'salaryW':'salaryM'):d.cat==='covoit'?t(d.ctype==='demand'?'budgetPlace':'pricePlace'):t('price'))+'</label>'+
      '<div class="pwrap"><input id="fprice" class="inp" data-f="price" inputmode="numeric" value="'+esc(d.price)+'" placeholder="200000"'+(e.price?' aria-invalid="true"':'')+'><span class="psuf">'+rt(d.punit==='old'?'puOldS':'puNewS')+'</span></div>'+(e.price?'<div class="err">'+t('errPrice')+'</div>':'')+
      '<div id="phint">'+priceBox(d)+'</div><div id="pwarn">'+priceWarnHTML(d)+'</div>'+
@@ -3144,6 +3144,7 @@ V.post=function(){
      /* comme l'application : WhatsApp et appels en pastilles (cochées par défaut), messagerie toujours active */
      '<div class="pchips">'+pchip('wa',WA_SVG.replace(/width="\d+"/,'width="15"').replace(/height="\d+"/,'height="15"')+' '+t('waL'))+pchip('call',svg(I.phone,15)+' '+t('call'))+
      '<span class="pchip pfix" title="'+esc(t('msgAlways'))+'"><span>'+svg(I.msg,15)+' '+rt('pcMsg')+'</span></span></div></fieldset>')+
+     catfHTML(d,e)+
      '<div class="field"><div class="legend" style="display:flex;gap:6px;align-items:center">'+svg(I.eye||'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',18)+t('pvSee')+'</div>'+pv+'</div>'+
      '<details id="moredet" class="detmore"'+(S.detOpen?' open':'')+'><summary>'+svg(I.plus||'<path d="M12 5v14M5 12h14"/>',18)+t('detMore')+'</summary><p class="meta" style="margin:0">'+t('detWhy')+'</p>'+
      '<div id="more" class="more"><div id="catmore"></div>'+
