@@ -356,7 +356,7 @@ async function followPush(db, ad) {
 async function createAd(db, owner, ad, uploaderId, claim) {
   const id = uid('a');
   // Photos traitées en même temps (et non plus une par une), dans l'ordre choisi par le vendeur
-  const photos = await Promise.all((Array.isArray(ad.photos) ? ad.photos : []).slice(0, 6).map(async (p) => {
+  const photos = await Promise.all((Array.isArray(ad.photos) ? ad.photos : []).slice(0, 8).map(async (p) => {
     const m = /^\/api\/media\/(\w+)$/.exec(p || '');
     if (m) {
       // photos déjà envoyées (dès leur ajout, ou découpées par l'agent recruteur) : on les rattache à l'annonce et au vendeur
@@ -1263,7 +1263,7 @@ export async function onRequest(ctx) {
         const ad = b.ad || {};
         if (!ad.title || !ad.cat || typeof ad.price !== 'number') return fail('invalid');
         const keep = [];
-        const photos = (await Promise.all((Array.isArray(ad.photos) ? ad.photos : []).slice(0, 6).map(async (p) => {
+        const photos = (await Promise.all((Array.isArray(ad.photos) ? ad.photos : []).slice(0, 8).map(async (p) => {
           const m = /^\/api\/media\/(\w+)$/.exec(p || '');
           if (!m) return storeMedia(db, owner.id, row.id, p, 1500000);
           const own = await db.prepare('SELECT id, ad_id, user_id FROM media WHERE id = ?').bind(m[1]).first();
@@ -1587,7 +1587,7 @@ export async function onRequest(ctx) {
           const dup = await db.prepare('SELECT id, status, owner_id FROM prospects WHERE phone = ?').bind(c.phone).first();
           if (dup) return json({ error: 'dup', status: dup.status, other: !!dup.owner_id && dup.owner_id !== me.id && !boss }, 409);
           const id = uid('p'), now = Date.now(), photos = [];
-          for (const ph of (Array.isArray(b.photos) ? b.photos : []).slice(0, 6)) {
+          for (const ph of (Array.isArray(b.photos) ? b.photos : []).slice(0, 8)) {
             try { const u = await storeMedia(db, me.id, null, ph, 1500000); if (u) photos.push(u); } catch (e) { /* photo trop lourde : ignorée */ }
           }
           await db.prepare('INSERT INTO prospects (id, phone, name, src, note, item, txt, thumb, status, created, updated, photos, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
