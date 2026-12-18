@@ -1568,7 +1568,7 @@ function fmtPh(p){return String(p||'').replace(/\D/g,'').replace(/(\d{2})(?=\d)/
 function pubVerify(a){var u=S.user;if(!u||u.verified||!(S.wa||S.smsOn)||a.owner!==u.id)return '';
   if((S.waJob&&S.waJob.purpose==='verify')||(S.otp&&S.otp.purpose==='verify'))return verifyBox();
   return '<div class="wabox"><b style="font-size:16px">'+svg(I.check,18,2.5)+' '+t('pvT')+'</b><p class="meta" style="margin:0">'+t('verifyP')+'</p>'+
-    (S.smsOn?smsBtn('verify'):S.wa?'<button class="btn wa wide" data-a="'+(S.otpOn?'otpsend" data-v="verify':'waverify')+'"'+(S.otpBusy?' disabled':'')+'>'+svg(I.msg,18)+t('verifyBtn')+'</button>':'')+'</div>';}
+    (S.smsOn?smsBtn('verify')+cwaBtn('verify'):S.wa?'<button class="btn wa wide" data-a="'+(S.otpOn?'otpsend" data-v="verify':'waverify')+'"'+(S.otpBusy?' disabled':'')+'>'+svg(I.msg,18)+t('verifyBtn')+'</button>':'')+'</div>';}
 // Bouton « Recevoir un code par SMS » (en premier quand le SMS est disponible)
 function smsBtn(p){return '<button class="btn primary wide" data-a="otpsend" data-v="'+p+'" data-ch="sms"'+(S.otpBusy?' disabled':'')+'>'+svg('<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6M9 11h6"/>',18)+t(S.otpBusy?'sending':'smsBtn')+'</button>';}
 // Code envoyé sur WhatsApp par ChinqIT (même case de saisie que le SMS)
@@ -1578,7 +1578,7 @@ function verifyBanner(){var u=S.user;if(!u||u.verified||!(S.wa||S.smsOn))return 
 function verifyBox(){var u=S.user;if(!u||u.verified||!(S.wa||S.smsOn))return '';
   if(S.otp&&S.otp.purpose==='verify')return otpBox('verify');
   if(S.waJob&&S.waJob.purpose==='verify')return waWaitBox();
-  if(S.smsOn)return '<div class="wabox"><b>'+t('verifyH')+'</b><p class="meta" style="margin:0">'+t('verifyPs')+'</p>'+smsBtn('verify')+'</div>';
+  if(S.smsOn)return '<div class="wabox"><b>'+t('verifyH')+'</b><p class="meta" style="margin:0">'+t('verifyPs')+'</p>'+smsBtn('verify')+cwaBtn('verify')+'</div>';
   if(S.otpOn)return '<div class="wabox"><b>'+t('verifyH')+'</b><p class="meta" style="margin:0">'+t('verifyP')+'</p><button class="btn wa wide" data-a="otpsend" data-v="verify"'+(S.otpBusy?' disabled':'')+'>'+svg(I.msg,18)+t(S.otpBusy?'sending':'otpBtn')+'</button></div>';
   return '<div class="wabox"><b>'+t('verifyH')+'</b><p class="meta" style="margin:0">'+t('verifyP')+'</p><button class="btn wa wide" data-a="waverify">'+svg(I.msg,18)+t('verifyBtn')+'</button></div>';}
 function allAds(){S.remote.forEach(function(a){fixArrow(a);catNorm(a);});return S.remote;}
