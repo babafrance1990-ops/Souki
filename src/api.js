@@ -42,6 +42,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reel_reports (reel_id TEXT NOT NULL, reporter_id TEXT NOT NULL, reason TEXT DEFAULT '', t INTEGER NOT NULL, PRIMARY KEY (reel_id, reporter_id))`,
   `CREATE TABLE IF NOT EXISTS reel_likes (reel_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (reel_id, user_id))`,
   `CREATE TABLE IF NOT EXISTS reel_saves (reel_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (reel_id, user_id))`,
+  `CREATE TABLE IF NOT EXISTS reel_comments (id TEXT PRIMARY KEY, reel_id TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS reel_comments_reel ON reel_comments(reel_id, created)`,
 ];
 const MIGRATIONS = [`ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN rotate INTEGER DEFAULT 0`];
 let schemaReady = false;
@@ -1870,6 +1872,7 @@ export async function onRequest(ctx) {
         const { results } = await db.prepare(
           `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.rotate, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar, u.verified AS seller_verified,
              (SELECT COUNT(*) FROM reel_likes WHERE reel_id = r.id) AS likes, EXISTS(SELECT 1 FROM reel_likes WHERE reel_id = r.id AND user_id = ?) AS liked,
+             (SELECT COUNT(*) FROM reel_comments WHERE reel_id = r.id) AS comments,
              (SELECT COUNT(*) FROM reel_saves WHERE reel_id = r.id) AS saves, EXISTS(SELECT 1 FROM reel_saves WHERE reel_id = r.id AND user_id = ?) AS saved,
              EXISTS(SELECT 1 FROM follows WHERE follower_id = ? AND target_id = r.user_id) AS followed
            FROM reels r JOIN videos v ON v.id = r.video_id JOIN users u ON u.id = r.user_id
@@ -1879,7 +1882,7 @@ export async function onRequest(ctx) {
              AND (? = 0 OR r.user_id IN (SELECT target_id FROM follows WHERE follower_id = ?))
            ORDER BY r.created DESC LIMIT 30`).bind(me.id, me.id, me.id, Date.now(), me.id, me.id, onlyFollow, me.id).all();
         return json({ reels: results.map((r) => ({
-          id: r.id, video: '/api/videos/' + r.video_id, caption: r.caption, overlay: r.overlay || '', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
+          id: r.id, video: '/api/videos/' + r.video_id, caption: r.caption, overlay: r.overlay || '', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, comments: r.comments, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
           adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar, verified: !!r.seller_verified },
         })) });
       }
@@ -1901,6 +1904,32 @@ export async function onRequest(ctx) {
         await db.prepare('INSERT INTO reels (id, user_id, video_id, ad_id, caption, overlay, rotate, start_sec, dur_sec, visible_until, status, views, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)')
           .bind(id, me.id, v.id, adId, caption, overlay, rotate, start, dur, span ? Date.now() + span : null, 'live', Date.now()).run();
         return json({ id });
+      }
+      if (parts[1] && parts[2] === 'comments' && !parts[3] && method === 'GET') {
+        const r = await db.prepare('SELECT id FROM reels WHERE id = ?').bind(parts[1]).first();
+        if (!r) return fail('not_found', 404);
+        const { results: cs } = await db.prepare(
+          `SELECT c.id, c.user_id, c.text, c.created, u.name AS name, u.avatar AS avatar FROM reel_comments c JOIN users u ON u.id = c.user_id
+           WHERE c.reel_id = ? AND c.user_id NOT IN (SELECT target_id FROM blocks WHERE user_id = ?) AND c.user_id NOT IN (SELECT user_id FROM blocks WHERE target_id = ?)
+           ORDER BY c.created DESC LIMIT 100`).bind(r.id, me.id, me.id).all();
+        return json({ comments: cs.map((c) => ({ id: c.id, text: c.text, created: c.created, mine: c.user_id === me.id, user: { id: c.user_id, name: c.name, avatar: c.avatar } })) });
+      }
+      if (parts[1] && parts[2] === 'comments' && !parts[3] && method === 'POST') {
+        const r = await db.prepare('SELECT id FROM reels WHERE id = ?').bind(parts[1]).first();
+        if (!r) return fail('not_found', 404);
+        const b = await readBody(req);
+        const text = String(b.text || '').trim().slice(0, 300);
+        if (!text) return fail('invalid');
+        const id = uid('c');
+        await db.prepare('INSERT INTO reel_comments (id, reel_id, user_id, text, created) VALUES (?, ?, ?, ?, ?)').bind(id, r.id, me.id, text, Date.now()).run();
+        return json({ id });
+      }
+      if (parts[1] && parts[2] === 'comments' && parts[3] && method === 'DELETE') {
+        // supprimé par son auteur ou par le vendeur du reel
+        const c = await db.prepare('SELECT c.id, c.user_id, r.user_id AS owner FROM reel_comments c JOIN reels r ON r.id = c.reel_id WHERE c.id = ? AND c.reel_id = ?').bind(parts[3], parts[1]).first();
+        if (!c || (c.user_id !== me.id && c.owner !== me.id)) return fail('not_found', 404);
+        await db.prepare('DELETE FROM reel_comments WHERE id = ?').bind(c.id).run();
+        return json({ ok: true });
       }
       if (parts[1] && (parts[2] === 'like' || parts[2] === 'save') && method === 'POST') {
         const r = await db.prepare('SELECT id FROM reels WHERE id = ?').bind(parts[1]).first();
