@@ -45,7 +45,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reel_comments (id TEXT PRIMARY KEY, reel_id TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS reel_comments_reel ON reel_comments(reel_id, created)`,
 ];
-const MIGRATIONS = [`ALTER TABLE reels ADD COLUMN overlay_pos TEXT DEFAULT ''`, `ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN rotate INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN kind TEXT DEFAULT 'video'`, `ALTER TABLE reels ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN overlays TEXT DEFAULT '[]'`];
+const MIGRATIONS = [`ALTER TABLE reels ADD COLUMN draw TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN overlay_pos TEXT DEFAULT ''`, `ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN rotate INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN kind TEXT DEFAULT 'video'`, `ALTER TABLE reels ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN overlays TEXT DEFAULT '[]'`];
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
@@ -1871,7 +1871,7 @@ export async function onRequest(ctx) {
         const onlyFollow = url.searchParams.get('only') === 'follow' ? 1 : 0;
         const seller = String(url.searchParams.get('seller') || '');
         const { results } = await db.prepare(
-          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.overlay_pos, r.rotate, r.kind, r.photos, r.overlays, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar, u.verified AS seller_verified,
+          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.overlay_pos, r.draw, r.rotate, r.kind, r.photos, r.overlays, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar, u.verified AS seller_verified,
              (SELECT COUNT(*) FROM reel_likes WHERE reel_id = r.id) AS likes, EXISTS(SELECT 1 FROM reel_likes WHERE reel_id = r.id AND user_id = ?) AS liked,
              (SELECT COUNT(*) FROM reel_comments WHERE reel_id = r.id) AS comments,
              (SELECT COUNT(*) FROM reel_saves WHERE reel_id = r.id) AS saves, EXISTS(SELECT 1 FROM reel_saves WHERE reel_id = r.id AND user_id = ?) AS saved,
@@ -1884,7 +1884,7 @@ export async function onRequest(ctx) {
              AND (? = '' OR r.user_id = ?)
            ORDER BY r.created DESC LIMIT 30`).bind(me.id, me.id, me.id, Date.now(), me.id, me.id, onlyFollow, me.id, seller, seller).all();
         return json({ reels: results.map((r) => ({
-          id: r.id, kind: r.kind || 'video', video: r.kind === 'photos' ? null : '/api/videos/' + r.video_id, photos: JSON.parse(r.photos || '[]'), overlays: JSON.parse(r.overlays || '[]'), overlayPos: r.overlay_pos ? JSON.parse(r.overlay_pos) : null, caption: r.caption, overlay: r.overlay || '', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, comments: r.comments, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
+          id: r.id, kind: r.kind || 'video', video: r.kind === 'photos' ? null : '/api/videos/' + r.video_id, photos: JSON.parse(r.photos || '[]'), overlays: JSON.parse(r.overlays || '[]'), overlayPos: r.overlay_pos ? JSON.parse(r.overlay_pos) : null, draw: r.draw ? JSON.parse(r.draw) : null, caption: r.caption, overlay: r.overlay || '', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, comments: r.comments, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
           adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar, verified: !!r.seller_verified },
         })) });
       }
@@ -1915,13 +1915,24 @@ export async function onRequest(ctx) {
         const overlay = String(b.overlay || '').trim().slice(0, 120);
         const op = b.overlay_pos;
         const opos = op && Number.isFinite(+op.x) && Number.isFinite(+op.y) ? JSON.stringify({ x: Math.min(1, Math.max(0, +op.x)), y: Math.min(1, Math.max(0, +op.y)) }) : '';
+        const clamp01 = (v) => Math.min(1, Math.max(0, +v || 0));
+        let drw = '';
+        if (Array.isArray(b.draw) && b.draw.length) {
+          const strokes = b.draw.slice(0, 80).map((st) => ({
+            c: String(st.c || '#ffffff').slice(0, 9),
+            w: Math.min(0.03, Math.max(0.003, +st.w || 0.012)),
+            p: (Array.isArray(st.p) ? st.p.slice(0, 600) : []).map((q) => [clamp01(q[0]), clamp01(q[1])]),
+          })).filter((st) => st.p.length > 1);
+          const txt = JSON.stringify(strokes);
+          if (txt.length <= 60000) drw = txt;
+        }
         const rotate = [0, 90, 180, 270].includes(+b.rotate) ? +b.rotate : 0;
         const adId = b.ad_id ? String(b.ad_id) : null;
         if (adId) { const ad = await db.prepare('SELECT user_id FROM ads WHERE id = ?').bind(adId).first(); if (!ad || ad.user_id !== me.id) return fail('invalid'); }
         const span = { '24h': 86400000, '7j': 7 * 86400000 }[b.visible];
         const id = uid('r');
-        await db.prepare('INSERT INTO reels (id, user_id, video_id, ad_id, caption, overlay, overlay_pos, rotate, kind, photos, overlays, start_sec, dur_sec, visible_until, status, views, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)')
-          .bind(id, me.id, videoId, adId, caption, overlay, opos, rotate, isPhotos ? 'photos' : 'video', JSON.stringify(photos), JSON.stringify(overlays), start, dur, span ? Date.now() + span : null, 'live', Date.now()).run();
+        await db.prepare('INSERT INTO reels (id, user_id, video_id, ad_id, caption, overlay, overlay_pos, draw, rotate, kind, photos, overlays, start_sec, dur_sec, visible_until, status, views, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)')
+          .bind(id, me.id, videoId, adId, caption, overlay, opos, drw, rotate, isPhotos ? 'photos' : 'video', JSON.stringify(photos), JSON.stringify(overlays), start, dur, span ? Date.now() + span : null, 'live', Date.now()).run();
         return json({ id });
       }
       if (parts[1] && parts[2] === 'comments' && !parts[3] && method === 'GET') {
