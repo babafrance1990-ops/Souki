@@ -36,6 +36,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS mkt (id TEXT PRIMARY KEY, t INTEGER NOT NULL, week TEXT, channel TEXT NOT NULL, lang TEXT NOT NULL, body TEXT NOT NULL, hint TEXT DEFAULT '', status TEXT DEFAULT 'draft', ad_ids TEXT DEFAULT '[]')`,
   // Blocage entre utilisateurs (exigé par Apple) : user_id ne reçoit plus de messages de target_id, et inversement
   `CREATE TABLE IF NOT EXISTS blocks (user_id TEXT NOT NULL, target_id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (user_id, target_id))`,
+  // Reels : vidéo courte (30 à 60 s) publiée par un compte, masquée automatiquement après 3 signalements
+  `CREATE TABLE IF NOT EXISTS reels (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, video_id TEXT NOT NULL, ad_id TEXT, caption TEXT DEFAULT '', start_sec INTEGER DEFAULT 0, dur_sec INTEGER NOT NULL, visible_until INTEGER, status TEXT DEFAULT 'live', views INTEGER DEFAULT 0, created INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS reels_created ON reels(created)`,
+  `CREATE TABLE IF NOT EXISTS reel_reports (reel_id TEXT NOT NULL, reporter_id TEXT NOT NULL, reason TEXT DEFAULT '', t INTEGER NOT NULL, PRIMARY KEY (reel_id, reporter_id))`,
 ];
 const MIGRATIONS = [`ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`];
 let schemaReady = false;
@@ -467,6 +471,7 @@ async function purgeUser(db, me) {
   for (const a of ads) { try { const v = JSON.parse(a.data).video; if (v) await dropVideo(db, v); } catch (e) { /* ignore */ } }
   const { results: vids } = await db.prepare('SELECT id FROM videos WHERE user_id = ?').bind(me.id).all();
   for (const v of vids) { try { await dropVideo(db, '/api/videos/' + v.id); } catch (e) { /* ignore */ } }
+  await db.batch([db.prepare('DELETE FROM reel_reports WHERE reel_id IN (SELECT id FROM reels WHERE user_id = ?)').bind(me.id), db.prepare('DELETE FROM reels WHERE user_id = ?').bind(me.id)]);
   const { results: med } = await db.prepare('SELECT id FROM media WHERE user_id = ?').bind(me.id).all();
   const { results: cs } = await db.prepare('SELECT id FROM convs WHERE buyer_id = ? OR seller_id = ?').bind(me.id, me.id).all();
   const adIds = ads.map((a) => a.id), convIds = cs.map((c) => c.id);
@@ -1854,6 +1859,57 @@ export async function onRequest(ctx) {
         if (R2) { const cnt = await db.prepare('SELECT COUNT(*) AS n FROM video_chunks WHERE vid = ?').bind(v.id).first(); if (cnt && cnt.n === v.n) await videoToR2(db, v); }
         return json({ ok: true });
       }
+    }
+
+    // ---------- Reels (vidéos courtes) ----------
+    if (parts[0] === 'reels') {
+      if (!parts[1] && method === 'GET') {
+        const { results } = await db.prepare(
+          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar
+           FROM reels r JOIN videos v ON v.id = r.video_id JOIN users u ON u.id = r.user_id
+           WHERE r.status = 'live' AND (r.visible_until IS NULL OR r.visible_until > ?)
+             AND r.user_id NOT IN (SELECT target_id FROM blocks WHERE user_id = ?)
+             AND r.user_id NOT IN (SELECT user_id FROM blocks WHERE target_id = ?)
+           ORDER BY r.created DESC LIMIT 30`).bind(Date.now(), me.id, me.id).all();
+        return json({ reels: results.map((r) => ({
+          id: r.id, video: '/api/videos/' + r.video_id, caption: r.caption, start: r.start_sec, dur: r.dur_sec, created: r.created,
+          adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar },
+        })) });
+      }
+      if (!parts[1] && method === 'POST') {
+        const b = await readBody(req);
+        const v = await db.prepare('SELECT id, user_id, ad_id FROM videos WHERE id = ?').bind(String(b.video_id || '')).first();
+        if (!v || v.user_id !== me.id || v.ad_id) return fail('invalid');
+        const used = await db.prepare('SELECT 1 FROM reels WHERE video_id = ?').bind(v.id).first();
+        if (used) return fail('invalid');
+        const dur = Math.round(+b.dur_sec || 0), start = Math.max(0, Math.round(+b.start_sec || 0));
+        if (dur < 1 || dur > 45) return fail('invalid_duration');
+        const caption = String(b.caption || '').trim().slice(0, 200);
+        const adId = b.ad_id ? String(b.ad_id) : null;
+        if (adId) { const ad = await db.prepare('SELECT user_id FROM ads WHERE id = ?').bind(adId).first(); if (!ad || ad.user_id !== me.id) return fail('invalid'); }
+        const span = { '24h': 86400000, '7j': 7 * 86400000 }[b.visible];
+        const id = uid('r');
+        await db.prepare('INSERT INTO reels (id, user_id, video_id, ad_id, caption, start_sec, dur_sec, visible_until, status, views, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)')
+          .bind(id, me.id, v.id, adId, caption, start, dur, span ? Date.now() + span : null, 'live', Date.now()).run();
+        return json({ id });
+      }
+      if (parts[1] && parts[2] === 'report' && method === 'POST') {
+        const r = await db.prepare('SELECT id FROM reels WHERE id = ?').bind(parts[1]).first();
+        if (!r) return fail('not_found', 404);
+        const b = await readBody(req);
+        await db.prepare('INSERT OR IGNORE INTO reel_reports (reel_id, reporter_id, reason, t) VALUES (?, ?, ?, ?)').bind(r.id, me.id, String(b.reason || '').slice(0, 200), Date.now()).run();
+        const c = await db.prepare('SELECT COUNT(*) AS n FROM reel_reports WHERE reel_id = ?').bind(r.id).first();
+        if (c && c.n >= 3) await db.prepare("UPDATE reels SET status = 'hidden' WHERE id = ?").bind(r.id).run();
+        return json({ ok: true });
+      }
+      if (parts[1] && !parts[2] && method === 'DELETE') {
+        const r = await db.prepare('SELECT id, video_id, user_id FROM reels WHERE id = ?').bind(parts[1]).first();
+        if (!r || r.user_id !== me.id) return fail('not_found', 404);
+        await db.batch([db.prepare('DELETE FROM reel_reports WHERE reel_id = ?').bind(r.id), db.prepare('DELETE FROM reels WHERE id = ?').bind(r.id)]);
+        await dropVideo(db, '/api/videos/' + r.video_id);
+        return json({ ok: true });
+      }
+      return fail('not_found', 404);
     }
 
     // ---------- Messagerie ----------

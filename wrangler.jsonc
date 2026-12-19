@@ -32,5 +32,36 @@
       "database_name": "souki-db",
       "database_id": "6a9fda01-fcaf-45eb-96e4-68f554832170"
     }
-  ]
+  ],
+  "env": {
+    "test": {
+      "name": "souki-test",
+      "workers_dev": true,
+      "assets": {
+        "directory": "./public",
+        "binding": "ASSETS",
+        "run_worker_first": ["/api/*", "/", "/.well-known/*"]
+      },
+      "ai": {
+        "binding": "AI"
+      },
+      "vars": {
+        "ADMIN_PHONES": "37264646,27414107",
+        "SUPPORT_WHATSAPP": "22237264646"
+      },
+      "r2_buckets": [
+        {
+          "binding": "MEDIA",
+          "bucket_name": "vendsmoi-media-test"
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "souki-test",
+          "database_id": "851f5b38-1e04-4df7-9d9a-3e8de883e772"
+        }
+      ]
+    }
+  }
 }
