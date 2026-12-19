@@ -40,6 +40,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reels (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, video_id TEXT NOT NULL, ad_id TEXT, caption TEXT DEFAULT '', start_sec INTEGER DEFAULT 0, dur_sec INTEGER NOT NULL, visible_until INTEGER, status TEXT DEFAULT 'live', views INTEGER DEFAULT 0, created INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS reels_created ON reels(created)`,
   `CREATE TABLE IF NOT EXISTS reel_reports (reel_id TEXT NOT NULL, reporter_id TEXT NOT NULL, reason TEXT DEFAULT '', t INTEGER NOT NULL, PRIMARY KEY (reel_id, reporter_id))`,
+  `CREATE TABLE IF NOT EXISTS reel_likes (reel_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (reel_id, user_id))`,
+  `CREATE TABLE IF NOT EXISTS reel_saves (reel_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (reel_id, user_id))`,
 ];
 const MIGRATIONS = [`ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN rotate INTEGER DEFAULT 0`];
 let schemaReady = false;
@@ -1864,15 +1866,20 @@ export async function onRequest(ctx) {
     // ---------- Reels (vidéos courtes) ----------
     if (parts[0] === 'reels') {
       if (!parts[1] && method === 'GET') {
+        const onlyFollow = url.searchParams.get('only') === 'follow' ? 1 : 0;
         const { results } = await db.prepare(
-          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.rotate, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar
+          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.rotate, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar,
+             (SELECT COUNT(*) FROM reel_likes WHERE reel_id = r.id) AS likes, EXISTS(SELECT 1 FROM reel_likes WHERE reel_id = r.id AND user_id = ?) AS liked,
+             (SELECT COUNT(*) FROM reel_saves WHERE reel_id = r.id) AS saves, EXISTS(SELECT 1 FROM reel_saves WHERE reel_id = r.id AND user_id = ?) AS saved,
+             EXISTS(SELECT 1 FROM follows WHERE follower_id = ? AND target_id = r.user_id) AS followed
            FROM reels r JOIN videos v ON v.id = r.video_id JOIN users u ON u.id = r.user_id
            WHERE r.status = 'live' AND (r.visible_until IS NULL OR r.visible_until > ?)
              AND r.user_id NOT IN (SELECT target_id FROM blocks WHERE user_id = ?)
              AND r.user_id NOT IN (SELECT user_id FROM blocks WHERE target_id = ?)
-           ORDER BY r.created DESC LIMIT 30`).bind(Date.now(), me.id, me.id).all();
+             AND (? = 0 OR r.user_id IN (SELECT target_id FROM follows WHERE follower_id = ?))
+           ORDER BY r.created DESC LIMIT 30`).bind(me.id, me.id, me.id, Date.now(), me.id, me.id, onlyFollow, me.id).all();
         return json({ reels: results.map((r) => ({
-          id: r.id, video: '/api/videos/' + r.video_id, caption: r.caption, overlay: r.overlay || '', rotate: r.rotate || 0, start: r.start_sec, dur: r.dur_sec, created: r.created,
+          id: r.id, video: '/api/videos/' + r.video_id, caption: r.caption, overlay: r.overlay || '', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
           adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar },
         })) });
       }
@@ -1894,6 +1901,15 @@ export async function onRequest(ctx) {
         await db.prepare('INSERT INTO reels (id, user_id, video_id, ad_id, caption, overlay, rotate, start_sec, dur_sec, visible_until, status, views, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)')
           .bind(id, me.id, v.id, adId, caption, overlay, rotate, start, dur, span ? Date.now() + span : null, 'live', Date.now()).run();
         return json({ id });
+      }
+      if (parts[1] && (parts[2] === 'like' || parts[2] === 'save') && method === 'POST') {
+        const r = await db.prepare('SELECT id FROM reels WHERE id = ?').bind(parts[1]).first();
+        if (!r) return fail('not_found', 404);
+        const b = await readBody(req);
+        const table = parts[2] === 'like' ? 'reel_likes' : 'reel_saves';
+        if (b.on) await db.prepare(`INSERT OR IGNORE INTO ${table} (reel_id, user_id) VALUES (?, ?)`).bind(r.id, me.id).run();
+        else await db.prepare(`DELETE FROM ${table} WHERE reel_id = ? AND user_id = ?`).bind(r.id, me.id).run();
+        return json({ ok: true });
       }
       if (parts[1] && parts[2] === 'report' && method === 'POST') {
         const r = await db.prepare('SELECT id FROM reels WHERE id = ?').bind(parts[1]).first();
