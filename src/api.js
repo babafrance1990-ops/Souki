@@ -41,7 +41,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS reels_created ON reels(created)`,
   `CREATE TABLE IF NOT EXISTS reel_reports (reel_id TEXT NOT NULL, reporter_id TEXT NOT NULL, reason TEXT DEFAULT '', t INTEGER NOT NULL, PRIMARY KEY (reel_id, reporter_id))`,
 ];
-const MIGRATIONS = [`ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`];
+const MIGRATIONS = [`ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN rotate INTEGER DEFAULT 0`];
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
@@ -1865,14 +1865,14 @@ export async function onRequest(ctx) {
     if (parts[0] === 'reels') {
       if (!parts[1] && method === 'GET') {
         const { results } = await db.prepare(
-          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar
+          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.rotate, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar
            FROM reels r JOIN videos v ON v.id = r.video_id JOIN users u ON u.id = r.user_id
            WHERE r.status = 'live' AND (r.visible_until IS NULL OR r.visible_until > ?)
              AND r.user_id NOT IN (SELECT target_id FROM blocks WHERE user_id = ?)
              AND r.user_id NOT IN (SELECT user_id FROM blocks WHERE target_id = ?)
            ORDER BY r.created DESC LIMIT 30`).bind(Date.now(), me.id, me.id).all();
         return json({ reels: results.map((r) => ({
-          id: r.id, video: '/api/videos/' + r.video_id, caption: r.caption, overlay: r.overlay || '', start: r.start_sec, dur: r.dur_sec, created: r.created,
+          id: r.id, video: '/api/videos/' + r.video_id, caption: r.caption, overlay: r.overlay || '', rotate: r.rotate || 0, start: r.start_sec, dur: r.dur_sec, created: r.created,
           adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar },
         })) });
       }
@@ -1886,12 +1886,13 @@ export async function onRequest(ctx) {
         if (dur < 1 || dur > 60) return fail('invalid_duration');
         const caption = String(b.caption || '').trim().slice(0, 200);
         const overlay = String(b.overlay || '').trim().slice(0, 120);
+        const rotate = [0, 90, 180, 270].includes(+b.rotate) ? +b.rotate : 0;
         const adId = b.ad_id ? String(b.ad_id) : null;
         if (adId) { const ad = await db.prepare('SELECT user_id FROM ads WHERE id = ?').bind(adId).first(); if (!ad || ad.user_id !== me.id) return fail('invalid'); }
         const span = { '24h': 86400000, '7j': 7 * 86400000 }[b.visible];
         const id = uid('r');
-        await db.prepare('INSERT INTO reels (id, user_id, video_id, ad_id, caption, overlay, start_sec, dur_sec, visible_until, status, views, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)')
-          .bind(id, me.id, v.id, adId, caption, overlay, start, dur, span ? Date.now() + span : null, 'live', Date.now()).run();
+        await db.prepare('INSERT INTO reels (id, user_id, video_id, ad_id, caption, overlay, rotate, start_sec, dur_sec, visible_until, status, views, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)')
+          .bind(id, me.id, v.id, adId, caption, overlay, rotate, start, dur, span ? Date.now() + span : null, 'live', Date.now()).run();
         return json({ id });
       }
       if (parts[1] && parts[2] === 'report' && method === 'POST') {
