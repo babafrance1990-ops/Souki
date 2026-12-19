@@ -45,7 +45,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reel_comments (id TEXT PRIMARY KEY, reel_id TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS reel_comments_reel ON reel_comments(reel_id, created)`,
 ];
-const MIGRATIONS = [`ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN rotate INTEGER DEFAULT 0`];
+const MIGRATIONS = [`ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN rotate INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN kind TEXT DEFAULT 'video'`, `ALTER TABLE reels ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN overlays TEXT DEFAULT '[]'`];
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
@@ -1870,29 +1870,44 @@ export async function onRequest(ctx) {
       if (!parts[1] && method === 'GET') {
         const onlyFollow = url.searchParams.get('only') === 'follow' ? 1 : 0;
         const { results } = await db.prepare(
-          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.rotate, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar, u.verified AS seller_verified,
+          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.rotate, r.kind, r.photos, r.overlays, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar, u.verified AS seller_verified,
              (SELECT COUNT(*) FROM reel_likes WHERE reel_id = r.id) AS likes, EXISTS(SELECT 1 FROM reel_likes WHERE reel_id = r.id AND user_id = ?) AS liked,
              (SELECT COUNT(*) FROM reel_comments WHERE reel_id = r.id) AS comments,
              (SELECT COUNT(*) FROM reel_saves WHERE reel_id = r.id) AS saves, EXISTS(SELECT 1 FROM reel_saves WHERE reel_id = r.id AND user_id = ?) AS saved,
              EXISTS(SELECT 1 FROM follows WHERE follower_id = ? AND target_id = r.user_id) AS followed
-           FROM reels r JOIN videos v ON v.id = r.video_id JOIN users u ON u.id = r.user_id
-           WHERE r.status = 'live' AND (r.visible_until IS NULL OR r.visible_until > ?)
+           FROM reels r LEFT JOIN videos v ON v.id = r.video_id JOIN users u ON u.id = r.user_id
+           WHERE r.status = 'live' AND (r.visible_until IS NULL OR r.visible_until > ?) AND (r.kind = 'photos' OR v.id IS NOT NULL)
              AND r.user_id NOT IN (SELECT target_id FROM blocks WHERE user_id = ?)
              AND r.user_id NOT IN (SELECT user_id FROM blocks WHERE target_id = ?)
              AND (? = 0 OR r.user_id IN (SELECT target_id FROM follows WHERE follower_id = ?))
            ORDER BY r.created DESC LIMIT 30`).bind(me.id, me.id, me.id, Date.now(), me.id, me.id, onlyFollow, me.id).all();
         return json({ reels: results.map((r) => ({
-          id: r.id, video: '/api/videos/' + r.video_id, caption: r.caption, overlay: r.overlay || '', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, comments: r.comments, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
+          id: r.id, kind: r.kind || 'video', video: r.kind === 'photos' ? null : '/api/videos/' + r.video_id, photos: JSON.parse(r.photos || '[]'), overlays: JSON.parse(r.overlays || '[]'), caption: r.caption, overlay: r.overlay || '', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, comments: r.comments, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
           adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar, verified: !!r.seller_verified },
         })) });
       }
       if (!parts[1] && method === 'POST') {
         const b = await readBody(req);
-        const v = await db.prepare('SELECT id, user_id, ad_id FROM videos WHERE id = ?').bind(String(b.video_id || '')).first();
-        if (!v || v.user_id !== me.id || v.ad_id) return fail('invalid');
-        const used = await db.prepare('SELECT 1 FROM reels WHERE video_id = ?').bind(v.id).first();
-        if (used) return fail('invalid');
-        const dur = Math.round(+b.dur_sec || 0), start = Math.max(0, Math.round(+b.start_sec || 0));
+        const isPhotos = b.kind === 'photos';
+        let videoId = '', dur = Math.round(+b.dur_sec || 0), start = Math.max(0, Math.round(+b.start_sec || 0));
+        let photos = [], overlays = [];
+        if (isPhotos) {
+          // 1 à 10 photos (déjà envoyées par /api/media), 6 secondes chacune
+          photos = Array.isArray(b.photos) ? b.photos.map(String).filter((u) => /^\/api\/media\/\w+$/.test(u)).slice(0, 10) : [];
+          if (!photos.length) return fail('invalid');
+          const ids = photos.map((u) => u.split('/').pop());
+          const mine = await db.prepare(`SELECT COUNT(*) AS n FROM media WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).bind(me.id, ...ids).first();
+          if (!mine || mine.n !== ids.length) return fail('invalid');
+          await db.prepare(`UPDATE media SET ad_id = 'reel' WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).bind(me.id, ...ids).run();
+          overlays = (Array.isArray(b.overlays) ? b.overlays : []).slice(0, photos.length).map((t) => String(t || '').trim().slice(0, 120));
+          dur = photos.length * 6; start = 0;
+        } else {
+          const v = await db.prepare('SELECT id, user_id, ad_id FROM videos WHERE id = ?').bind(String(b.video_id || '')).first();
+          if (!v || v.user_id !== me.id || v.ad_id) return fail('invalid');
+          const used = await db.prepare('SELECT 1 FROM reels WHERE video_id = ?').bind(v.id).first();
+          if (used) return fail('invalid');
+          videoId = v.id;
+        }
         if (dur < 1 || dur > 60) return fail('invalid_duration');
         const caption = String(b.caption || '').trim().slice(0, 200);
         const overlay = String(b.overlay || '').trim().slice(0, 120);
@@ -1901,8 +1916,8 @@ export async function onRequest(ctx) {
         if (adId) { const ad = await db.prepare('SELECT user_id FROM ads WHERE id = ?').bind(adId).first(); if (!ad || ad.user_id !== me.id) return fail('invalid'); }
         const span = { '24h': 86400000, '7j': 7 * 86400000 }[b.visible];
         const id = uid('r');
-        await db.prepare('INSERT INTO reels (id, user_id, video_id, ad_id, caption, overlay, rotate, start_sec, dur_sec, visible_until, status, views, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)')
-          .bind(id, me.id, v.id, adId, caption, overlay, rotate, start, dur, span ? Date.now() + span : null, 'live', Date.now()).run();
+        await db.prepare('INSERT INTO reels (id, user_id, video_id, ad_id, caption, overlay, rotate, kind, photos, overlays, start_sec, dur_sec, visible_until, status, views, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)')
+          .bind(id, me.id, videoId, adId, caption, overlay, rotate, isPhotos ? 'photos' : 'video', JSON.stringify(photos), JSON.stringify(overlays), start, dur, span ? Date.now() + span : null, 'live', Date.now()).run();
         return json({ id });
       }
       if (parts[1] && parts[2] === 'comments' && !parts[3] && method === 'GET') {
@@ -1952,8 +1967,10 @@ export async function onRequest(ctx) {
       if (parts[1] && !parts[2] && method === 'DELETE') {
         const r = await db.prepare('SELECT id, video_id, user_id FROM reels WHERE id = ?').bind(parts[1]).first();
         if (!r || r.user_id !== me.id) return fail('not_found', 404);
-        await db.batch([db.prepare('DELETE FROM reel_reports WHERE reel_id = ?').bind(r.id), db.prepare('DELETE FROM reels WHERE id = ?').bind(r.id)]);
-        await dropVideo(db, '/api/videos/' + r.video_id);
+        const full = await db.prepare('SELECT kind, photos FROM reels WHERE id = ?').bind(r.id).first();
+        await db.batch([db.prepare('DELETE FROM reel_reports WHERE reel_id = ?').bind(r.id), db.prepare('DELETE FROM reel_likes WHERE reel_id = ?').bind(r.id), db.prepare('DELETE FROM reel_saves WHERE reel_id = ?').bind(r.id), db.prepare('DELETE FROM reel_comments WHERE reel_id = ?').bind(r.id), db.prepare('DELETE FROM reels WHERE id = ?').bind(r.id)]);
+        if (full && full.kind === 'photos') await dropMedia(db, JSON.parse(full.photos || '[]').map((u) => u.split('/').pop()));
+        else await dropVideo(db, '/api/videos/' + r.video_id);
         return json({ ok: true });
       }
       return fail('not_found', 404);
