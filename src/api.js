@@ -1868,7 +1868,7 @@ export async function onRequest(ctx) {
       if (!parts[1] && method === 'GET') {
         const onlyFollow = url.searchParams.get('only') === 'follow' ? 1 : 0;
         const { results } = await db.prepare(
-          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.rotate, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar,
+          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.rotate, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar, u.verified AS seller_verified,
              (SELECT COUNT(*) FROM reel_likes WHERE reel_id = r.id) AS likes, EXISTS(SELECT 1 FROM reel_likes WHERE reel_id = r.id AND user_id = ?) AS liked,
              (SELECT COUNT(*) FROM reel_saves WHERE reel_id = r.id) AS saves, EXISTS(SELECT 1 FROM reel_saves WHERE reel_id = r.id AND user_id = ?) AS saved,
              EXISTS(SELECT 1 FROM follows WHERE follower_id = ? AND target_id = r.user_id) AS followed
@@ -1880,7 +1880,7 @@ export async function onRequest(ctx) {
            ORDER BY r.created DESC LIMIT 30`).bind(me.id, me.id, me.id, Date.now(), me.id, me.id, onlyFollow, me.id).all();
         return json({ reels: results.map((r) => ({
           id: r.id, video: '/api/videos/' + r.video_id, caption: r.caption, overlay: r.overlay || '', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
-          adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar },
+          adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar, verified: !!r.seller_verified },
         })) });
       }
       if (!parts[1] && method === 'POST') {
