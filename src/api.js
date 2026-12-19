@@ -1883,7 +1883,7 @@ export async function onRequest(ctx) {
         const used = await db.prepare('SELECT 1 FROM reels WHERE video_id = ?').bind(v.id).first();
         if (used) return fail('invalid');
         const dur = Math.round(+b.dur_sec || 0), start = Math.max(0, Math.round(+b.start_sec || 0));
-        if (dur < 1 || dur > 45) return fail('invalid_duration');
+        if (dur < 1 || dur > 60) return fail('invalid_duration');
         const caption = String(b.caption || '').trim().slice(0, 200);
         const overlay = String(b.overlay || '').trim().slice(0, 120);
         const adId = b.ad_id ? String(b.ad_id) : null;
