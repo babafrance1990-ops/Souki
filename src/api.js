@@ -1870,6 +1870,8 @@ export async function onRequest(ctx) {
       if (!parts[1] && method === 'GET') {
         const onlyFollow = url.searchParams.get('only') === 'follow' ? 1 : 0;
         const seller = String(url.searchParams.get('seller') || '');
+        const qs = String(url.searchParams.get('q') || '').trim().slice(0, 60);
+        const like = '%' + qs + '%';
         const { results } = await db.prepare(
           `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.overlay_pos, r.draw, r.rotate, r.kind, r.photos, r.overlays, r.start_sec, r.dur_sec, r.created, r.views, u.name AS seller_name, u.avatar AS seller_avatar, u.verified AS seller_verified,
              (SELECT COUNT(*) FROM reel_likes WHERE reel_id = r.id) AS likes, EXISTS(SELECT 1 FROM reel_likes WHERE reel_id = r.id AND user_id = ?) AS liked,
@@ -1882,7 +1884,8 @@ export async function onRequest(ctx) {
              AND r.user_id NOT IN (SELECT user_id FROM blocks WHERE target_id = ?)
              AND (? = 0 OR r.user_id IN (SELECT target_id FROM follows WHERE follower_id = ?))
              AND (? = '' OR r.user_id = ?)
-           ORDER BY r.created DESC LIMIT 30`).bind(me.id, me.id, me.id, Date.now(), me.id, me.id, onlyFollow, me.id, seller, seller).all();
+             AND (? = '' OR r.caption LIKE ? OR u.name LIKE ?)
+           ORDER BY r.created DESC LIMIT 30`).bind(me.id, me.id, me.id, Date.now(), me.id, me.id, onlyFollow, me.id, seller, seller, qs, like, like).all();
         return json({ reels: results.map((r) => ({
           id: r.id, kind: r.kind || 'video', video: r.kind === 'photos' ? null : '/api/videos/' + r.video_id, photos: JSON.parse(r.photos || '[]'), overlays: JSON.parse(r.overlays || '[]'), overlayPos: r.overlay_pos ? JSON.parse(r.overlay_pos) : null, draw: r.draw ? JSON.parse(r.draw) : null, caption: r.caption, overlay: r.overlay || '', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, comments: r.comments, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
           adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar, verified: !!r.seller_verified },
