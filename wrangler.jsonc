@@ -35,6 +35,7 @@
   ],
   "env": {
     "test": {
+      "routes": [],
       "name": "souki-test",
       "workers_dev": true,
       "assets": {
