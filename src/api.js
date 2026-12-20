@@ -41,6 +41,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS reels_created ON reels(created)`,
   `CREATE TABLE IF NOT EXISTS reel_reports (reel_id TEXT NOT NULL, reporter_id TEXT NOT NULL, reason TEXT DEFAULT '', t INTEGER NOT NULL, PRIMARY KEY (reel_id, reporter_id))`,
   `CREATE TABLE IF NOT EXISTS reel_likes (reel_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (reel_id, user_id))`,
+  `CREATE TABLE IF NOT EXISTS reel_views (reel_id TEXT NOT NULL, user_id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (reel_id, user_id, day))`,
   `CREATE TABLE IF NOT EXISTS reel_saves (reel_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (reel_id, user_id))`,
   `CREATE TABLE IF NOT EXISTS reel_comments (id TEXT PRIMARY KEY, reel_id TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS reel_comments_reel ON reel_comments(reel_id, created)`,
@@ -1964,6 +1965,16 @@ export async function onRequest(ctx) {
         const c = await db.prepare('SELECT c.id, c.user_id, r.user_id AS owner FROM reel_comments c JOIN reels r ON r.id = c.reel_id WHERE c.id = ? AND c.reel_id = ?').bind(parts[3], parts[1]).first();
         if (!c || (c.user_id !== me.id && c.owner !== me.id)) return fail('not_found', 404);
         await db.prepare('DELETE FROM reel_comments WHERE id = ?').bind(c.id).run();
+        return json({ ok: true });
+      }
+      if (parts[1] && parts[2] === 'view' && method === 'POST') {
+        // une vue par personne, par reel et par jour : les relectures ne comptent pas en plus
+        if (!me) return fail('auth', 401);
+        const r = await db.prepare("SELECT id FROM reels WHERE id = ? AND status = 'live'").bind(parts[1]).first();
+        if (!r) return fail('not_found', 404);
+        const day = new Date().toISOString().slice(0, 10);
+        const ins = await db.prepare('INSERT OR IGNORE INTO reel_views (reel_id, user_id, day) VALUES (?, ?, ?)').bind(r.id, me.id, day).run();
+        if (ins.meta && ins.meta.changes) await db.prepare('UPDATE reels SET views = COALESCE(views, 0) + 1 WHERE id = ?').bind(r.id).run();
         return json({ ok: true });
       }
       if (parts[1] && (parts[2] === 'like' || parts[2] === 'save') && method === 'POST') {
