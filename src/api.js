@@ -1877,9 +1877,8 @@ export async function onRequest(ctx) {
       if (!parts[1] && method === 'POST') {
         if (!isAdmin(env, me)) return fail('forbidden', 403);
         const b = await readBody(req);
-        const title = String(b.title || '').trim().slice(0, 80), artist = String(b.artist || '').trim().slice(0, 80);
+        const title = String(b.title || '').trim().slice(0, 80) || 'Sans titre', artist = String(b.artist || '').trim().slice(0, 80);
         const licence = String(b.licence || '').trim().slice(0, 120), proof = String(b.proof || '').trim().slice(0, 300);
-        if (!title || !licence || !proof) return fail('invalid');
         if (!String(b.audio || '').startsWith('data:audio/')) return fail('invalid');
         let audio = '';
         try { audio = (await storeMedia(db, me.id, 'music', b.audio, 2200000)) || ''; } catch { return fail('too_big', 413); }
