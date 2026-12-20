@@ -1870,6 +1870,7 @@ export async function onRequest(ctx) {
     if (parts[0] === 'reels') {
       if (!parts[1] && method === 'GET') {
         const onlyFollow = url.searchParams.get('only') === 'follow' ? 1 : 0;
+        const onlySaved = url.searchParams.get('only') === 'saved' ? 1 : 0;
         const seller = String(url.searchParams.get('seller') || '');
         const qs = String(url.searchParams.get('q') || '').trim().slice(0, 60);
         const like = '%' + qs + '%';
@@ -1884,9 +1885,10 @@ export async function onRequest(ctx) {
              AND r.user_id NOT IN (SELECT target_id FROM blocks WHERE user_id = ?)
              AND r.user_id NOT IN (SELECT user_id FROM blocks WHERE target_id = ?)
              AND (? = 0 OR r.user_id IN (SELECT target_id FROM follows WHERE follower_id = ?))
+             AND (? = 0 OR EXISTS(SELECT 1 FROM reel_saves WHERE reel_id = r.id AND user_id = ?))
              AND (? = '' OR r.user_id = ?)
              AND (? = '' OR r.caption LIKE ? OR u.name LIKE ?)
-           ORDER BY r.created DESC LIMIT 30`).bind(me.id, me.id, me.id, Date.now(), me.id, me.id, onlyFollow, me.id, seller, seller, qs, like, like).all();
+           ORDER BY r.created DESC LIMIT 30`).bind(me.id, me.id, me.id, Date.now(), me.id, me.id, onlyFollow, me.id, onlySaved, me.id, seller, seller, qs, like, like).all();
         return json({ reels: results.map((r) => ({
           id: r.id, kind: r.kind || 'video', video: r.kind === 'photos' ? null : '/api/videos/' + r.video_id, photos: JSON.parse(r.photos || '[]'), overlays: JSON.parse(r.overlays || '[]'), overlayPos: r.overlay_pos ? JSON.parse(r.overlay_pos) : null, draw: r.draw ? JSON.parse(r.draw) : null, caption: r.caption, overlay: r.overlay || '', overlaySize: r.overlay_size || 1, overlayColor: r.overlay_color || '#ffffff', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, comments: r.comments, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
           adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar, verified: !!r.seller_verified },
