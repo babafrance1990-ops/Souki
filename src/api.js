@@ -43,10 +43,11 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reel_likes (reel_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (reel_id, user_id))`,
   `CREATE TABLE IF NOT EXISTS reel_views (reel_id TEXT NOT NULL, user_id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (reel_id, user_id, day))`,
   `CREATE TABLE IF NOT EXISTS reel_saves (reel_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (reel_id, user_id))`,
+  `CREATE TABLE IF NOT EXISTS music_tracks (id TEXT PRIMARY KEY, title TEXT NOT NULL, artist TEXT DEFAULT '', licence TEXT DEFAULT '', proof TEXT DEFAULT '', audio TEXT NOT NULL, created INTEGER NOT NULL, active INTEGER DEFAULT 1)`,
   `CREATE TABLE IF NOT EXISTS reel_comments (id TEXT PRIMARY KEY, reel_id TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS reel_comments_reel ON reel_comments(reel_id, created)`,
 ];
-const MIGRATIONS = [`ALTER TABLE reels ADD COLUMN music TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN music_start INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN music_vol REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN muted INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN speed REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN repeat_on INTEGER DEFAULT 1`, `ALTER TABLE reels ADD COLUMN stickers TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN draw TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN overlay_pos TEXT DEFAULT ''`, `ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN rotate INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN kind TEXT DEFAULT 'video'`, `ALTER TABLE reels ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN overlays TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN overlay_size REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN overlay_color TEXT DEFAULT '#ffffff'`];
+const MIGRATIONS = [`ALTER TABLE reels ADD COLUMN music_title TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN music TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN music_start INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN music_vol REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN muted INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN speed REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN repeat_on INTEGER DEFAULT 1`, `ALTER TABLE reels ADD COLUMN stickers TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN draw TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN overlay_pos TEXT DEFAULT ''`, `ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN rotate INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN kind TEXT DEFAULT 'video'`, `ALTER TABLE reels ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN overlays TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN overlay_size REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN overlay_color TEXT DEFAULT '#ffffff'`];
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
@@ -1867,6 +1868,33 @@ export async function onRequest(ctx) {
     }
 
     // ---------- Reels (vidéos courtes) ----------
+    // ---------- Bibliothèque de musique (ajoutée par l'administrateur, écoutée et utilisée par tous) ----------
+    if (parts[0] === 'music') {
+      if (!parts[1] && method === 'GET') {
+        const { results } = await db.prepare("SELECT id, title, artist, licence, audio FROM music_tracks WHERE active = 1 ORDER BY created DESC LIMIT 200").all();
+        return json({ tracks: results.map((t) => ({ id: t.id, title: t.title, artist: t.artist, licence: t.licence, url: t.audio })) });
+      }
+      if (!parts[1] && method === 'POST') {
+        if (!isAdmin(env, me)) return fail('forbidden', 403);
+        const b = await readBody(req);
+        const title = String(b.title || '').trim().slice(0, 80), artist = String(b.artist || '').trim().slice(0, 80);
+        const licence = String(b.licence || '').trim().slice(0, 120), proof = String(b.proof || '').trim().slice(0, 300);
+        if (!title || !licence || !proof) return fail('invalid');
+        if (!String(b.audio || '').startsWith('data:audio/')) return fail('invalid');
+        let audio = '';
+        try { audio = (await storeMedia(db, me.id, 'music', b.audio, 2200000)) || ''; } catch { return fail('too_big', 413); }
+        if (!audio) return fail('invalid');
+        const id = uid('m');
+        await db.prepare('INSERT INTO music_tracks (id, title, artist, licence, proof, audio, created, active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)').bind(id, title, artist, licence, proof, audio, Date.now()).run();
+        return json({ id });
+      }
+      if (parts[1] && method === 'DELETE') {
+        if (!isAdmin(env, me)) return fail('forbidden', 403);
+        await db.prepare('UPDATE music_tracks SET active = 0 WHERE id = ?').bind(parts[1]).run();
+        return json({ ok: true });
+      }
+      return fail('not_found', 404);
+    }
     if (parts[0] === 'reels') {
       if (!parts[1] && method === 'GET') {
         const onlyFollow = url.searchParams.get('only') === 'follow' ? 1 : 0;
@@ -1876,7 +1904,7 @@ export async function onRequest(ctx) {
         const qs = String(url.searchParams.get('q') || '').trim().slice(0, 60);
         const like = '%' + qs + '%';
         const { results } = await db.prepare(
-          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.overlay_size, r.overlay_color, r.overlay_pos, r.draw, r.rotate, r.kind, r.photos, r.overlays, r.start_sec, r.dur_sec, r.created, r.views, r.muted, r.speed, r.repeat_on, r.stickers, r.music, r.music_start, r.music_vol, u.name AS seller_name, u.avatar AS seller_avatar, u.verified AS seller_verified,
+          `SELECT r.id, r.user_id, r.video_id, r.ad_id, r.caption, r.overlay, r.overlay_size, r.overlay_color, r.overlay_pos, r.draw, r.rotate, r.kind, r.photos, r.overlays, r.start_sec, r.dur_sec, r.created, r.views, r.muted, r.speed, r.repeat_on, r.stickers, r.music, r.music_start, r.music_vol, r.music_title, u.name AS seller_name, u.avatar AS seller_avatar, u.verified AS seller_verified,
              (SELECT COUNT(*) FROM reel_likes WHERE reel_id = r.id) AS likes, EXISTS(SELECT 1 FROM reel_likes WHERE reel_id = r.id AND user_id = ?) AS liked,
              (SELECT COUNT(*) FROM reel_comments WHERE reel_id = r.id) AS comments,
              (SELECT COUNT(*) FROM reel_saves WHERE reel_id = r.id) AS saves, EXISTS(SELECT 1 FROM reel_saves WHERE reel_id = r.id AND user_id = ?) AS saved,
@@ -1892,7 +1920,7 @@ export async function onRequest(ctx) {
              AND (? = 0 OR r.created < ?)
            ORDER BY r.created DESC LIMIT 30`).bind(me.id, me.id, me.id, Date.now(), me.id, me.id, onlyFollow, me.id, onlySaved, me.id, seller, seller, qs, like, like, before, before).all();
         return json({ reels: results.map((r) => ({
-          id: r.id, created: r.created, kind: r.kind || 'video', video: r.kind === 'photos' ? null : '/api/videos/' + r.video_id, photos: JSON.parse(r.photos || '[]'), overlays: JSON.parse(r.overlays || '[]'), muted: !!r.muted, speed: r.speed || 1, repeat: r.repeat_on !== 0, stickers: JSON.parse(r.stickers || '[]'), music: r.music || '', musicStart: r.music_start || 0, musicVol: r.music_vol == null ? 1 : r.music_vol, overlayPos: r.overlay_pos ? JSON.parse(r.overlay_pos) : null, draw: r.draw ? JSON.parse(r.draw) : null, caption: r.caption, overlay: r.overlay || '', overlaySize: r.overlay_size || 1, overlayColor: r.overlay_color || '#ffffff', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, comments: r.comments, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
+          id: r.id, created: r.created, kind: r.kind || 'video', video: r.kind === 'photos' ? null : '/api/videos/' + r.video_id, photos: JSON.parse(r.photos || '[]'), overlays: JSON.parse(r.overlays || '[]'), muted: !!r.muted, speed: r.speed || 1, repeat: r.repeat_on !== 0, stickers: JSON.parse(r.stickers || '[]'), music: r.music || '', musicStart: r.music_start || 0, musicVol: r.music_vol == null ? 1 : r.music_vol, musicTitle: r.music_title || '', overlayPos: r.overlay_pos ? JSON.parse(r.overlay_pos) : null, draw: r.draw ? JSON.parse(r.draw) : null, caption: r.caption, overlay: r.overlay || '', overlaySize: r.overlay_size || 1, overlayColor: r.overlay_color || '#ffffff', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, comments: r.comments, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
           adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar, verified: !!r.seller_verified },
         })) });
       }
@@ -1951,14 +1979,20 @@ export async function onRequest(ctx) {
           try { music = await storeMedia(db, me.id, 'reel', b.music, 2200000) || ''; } catch { return fail('too_big', 413); }
           if (!music) return fail('invalid');
         }
+        let musicTitle = '';
+        if (b.music_id) {
+          const mt = await db.prepare('SELECT audio, title FROM music_tracks WHERE id = ? AND active = 1').bind(String(b.music_id)).first();
+          if (!mt) return fail('invalid');
+          music = mt.audio; musicTitle = mt.title;
+        }
         const mStart = Math.max(0, Math.round(+b.music_start || 0));
         const mVol = b.music_vol === undefined ? 1 : Math.min(1, Math.max(0, +b.music_vol || 0));
         const adId = b.ad_id ? String(b.ad_id) : null;
         if (adId) { const ad = await db.prepare('SELECT user_id FROM ads WHERE id = ?').bind(adId).first(); if (!ad || ad.user_id !== me.id) return fail('invalid'); }
         const span = { '24h': 86400000, '7j': 7 * 86400000 }[b.visible];
         const id = uid('r');
-        await db.prepare('INSERT INTO reels (id, user_id, video_id, ad_id, caption, overlay, overlay_pos, draw, rotate, kind, photos, overlays, start_sec, dur_sec, visible_until, status, views, created, overlay_size, overlay_color, muted, speed, repeat_on, stickers, music, music_start, music_vol) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-          .bind(id, me.id, videoId, adId, caption, overlay, opos, drw, rotate, isPhotos ? 'photos' : 'video', JSON.stringify(photos), JSON.stringify(overlays), start, dur, span ? Date.now() + span : null, 'live', Date.now(), osize, ocol, muted, speed, repeatOn, stk, music, mStart, mVol).run();
+        await db.prepare('INSERT INTO reels (id, user_id, video_id, ad_id, caption, overlay, overlay_pos, draw, rotate, kind, photos, overlays, start_sec, dur_sec, visible_until, status, views, created, overlay_size, overlay_color, muted, speed, repeat_on, stickers, music, music_start, music_vol, music_title) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(id, me.id, videoId, adId, caption, overlay, opos, drw, rotate, isPhotos ? 'photos' : 'video', JSON.stringify(photos), JSON.stringify(overlays), start, dur, span ? Date.now() + span : null, 'live', Date.now(), osize, ocol, muted, speed, repeatOn, stk, music, mStart, mVol, musicTitle).run();
         return json({ id });
       }
       if (parts[1] && parts[2] === 'comments' && !parts[3] && method === 'GET') {
