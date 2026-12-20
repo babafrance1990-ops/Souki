@@ -1847,7 +1847,7 @@ export async function onRequest(ctx) {
         if (!size || size > 20000000) return fail('too_big', 413);
         if (!/^video\/(mp4|webm|quicktime)/.test(String(b.mime || ''))) return fail('invalid');
         const day = await db.prepare('SELECT COUNT(*) AS n FROM videos WHERE user_id = ? AND created > ?').bind(me.id, Date.now() - 86400000).first();
-        if (day && day.n >= 20) return fail('too_many', 429);
+        if (day && day.n >= 60) return fail('too_many', 429); // 60 envois / 24 h (les essais ratés comptent aussi)
         const id = uid('v');
         await db.prepare('INSERT INTO videos (id, user_id, mime, size, n, created) VALUES (?, ?, ?, ?, ?, ?)').bind(id, me.id, String(b.mime).split(';')[0], size, n, Date.now()).run();
         return json({ id, chunk: 1500000, n });
