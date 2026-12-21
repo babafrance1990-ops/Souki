@@ -2072,6 +2072,23 @@ export async function onRequest(ctx) {
         if (c && c.n >= 3) await db.prepare("UPDATE reels SET status = 'hidden' WHERE id = ?").bind(r.id).run();
         return json({ ok: true });
       }
+      // Modification après publication : description, annonce liée, durée (seulement pour le propriétaire)
+      if (parts[1] && !parts[2] && method === 'PUT') {
+        const r = await db.prepare('SELECT id, user_id, created FROM reels WHERE id = ?').bind(parts[1]).first();
+        if (!r || r.user_id !== me.id) return fail('not_found', 404);
+        const b = await readBody(req);
+        const caption = String(b.caption || '').trim().slice(0, 200);
+        const adId = b.ad_id ? String(b.ad_id) : null;
+        if (adId) { const ad = await db.prepare('SELECT user_id FROM ads WHERE id = ?').bind(adId).first(); if (!ad || ad.user_id !== me.id) return fail('invalid'); }
+        // Durée : sans choix, on garde la durée d'origine ; '24h' / '7j' se comptent depuis la publication ; 'toujours' enlève la limite
+        const span = { '24h': 86400000, '7j': 7 * 86400000 }[b.visible];
+        let until;
+        if (b.visible === 'toujours') until = null;
+        else if (span) until = r.created + span;
+        if (until === undefined) await db.prepare('UPDATE reels SET caption = ?, ad_id = ? WHERE id = ?').bind(caption, adId, r.id).run();
+        else await db.prepare('UPDATE reels SET caption = ?, ad_id = ?, visible_until = ? WHERE id = ?').bind(caption, adId, until, r.id).run();
+        return json({ ok: true, caption, adId });
+      }
       if (parts[1] && !parts[2] && method === 'DELETE') {
         const r = await db.prepare('SELECT id, video_id, user_id FROM reels WHERE id = ?').bind(parts[1]).first();
         if (!r || r.user_id !== me.id) return fail('not_found', 404);
