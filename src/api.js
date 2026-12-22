@@ -1862,7 +1862,8 @@ export async function onRequest(ctx) {
         const bytes = new Uint8Array(await req.arrayBuffer());
         if (!bytes.length || bytes.length > 1500000) return fail('invalid');
         await db.prepare('INSERT OR REPLACE INTO video_chunks (vid, idx, bytes) VALUES (?, ?, ?)').bind(v.id, idx, bytes.buffer).run();
-        if (R2) { const cnt = await db.prepare('SELECT COUNT(*) AS n FROM video_chunks WHERE vid = ?').bind(v.id).first(); if (cnt && cnt.n === v.n) await videoToR2(db, v); }
+        // Comptage des morceaux seulement au dernier (évite une requête à chaque morceau : limite de calcul du Worker)
+        if (R2 && idx === v.n - 1) { const cnt = await db.prepare('SELECT COUNT(*) AS n FROM video_chunks WHERE vid = ?').bind(v.id).first(); if (cnt && cnt.n === v.n) await videoToR2(db, v); }
         return json({ ok: true });
       }
     }
