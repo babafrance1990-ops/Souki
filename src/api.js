@@ -223,11 +223,24 @@ async function dropVideo(db, url) {
 // Quand tous les morceaux d'une vidéo sont arrivés, on la range en un seul fichier dans R2 (n = 0 veut dire « dans R2 »).
 async function videoToR2(db, v) {
   if (!R2 || !v.n) return;
-  const { results } = await db.prepare('SELECT idx, bytes FROM video_chunks WHERE vid = ? ORDER BY idx').bind(v.id).all();
-  if (results.length !== v.n) return;
-  const out = new Uint8Array(v.size); let pos = 0;
-  for (const c of results) { const b = new Uint8Array(c.bytes); out.set(b.subarray(0, Math.min(b.length, v.size - pos)), pos); pos += b.length; }
-  await R2.put('v/' + v.id, out, { httpMetadata: { contentType: v.mime } });
+  // Par groupes de 4 morceaux (6 Mo) : D1 refuse de renvoyer plus de 50 Mo d'un coup, et R2 exige 5 Mo minimum par partie
+  const up = await R2.createMultipartUpload('v/' + v.id, { httpMetadata: { contentType: v.mime } });
+  try {
+    const parts = [];
+    for (let start = 0, p = 1; start < v.n; start += 4, p++) {
+      const end = Math.min(v.n - 1, start + 3);
+      const { results } = await db.prepare('SELECT idx, bytes FROM video_chunks WHERE vid = ? AND idx BETWEEN ? AND ? ORDER BY idx').bind(v.id, start, end).all();
+      if (results.length !== end - start + 1) throw new Error('morceau manquant');
+      let len = 0; for (const c of results) len += new Uint8Array(c.bytes).byteLength;
+      const out = new Uint8Array(len); let pos = 0;
+      for (const c of results) { const b = new Uint8Array(c.bytes); out.set(b, pos); pos += b.length; }
+      parts.push(await up.uploadPart(p, out));
+    }
+    await up.complete(parts);
+  } catch (e) {
+    try { await up.abort(); } catch (_) { /* déjà annulé */ }
+    throw e;
+  }
   await db.batch([db.prepare('UPDATE videos SET n = 0 WHERE id = ?').bind(v.id), db.prepare('DELETE FROM video_chunks WHERE vid = ?').bind(v.id)]);
 }
 async function readBody(req) { try { return await req.json(); } catch (e) { return {}; } }
