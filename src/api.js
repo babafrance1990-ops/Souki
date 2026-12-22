@@ -2203,6 +2203,7 @@ export async function onRequest(ctx) {
     return fail('not_found', 404);
   } catch (e) {
     if (e && e.message === 'too_big') return fail('too_big', 413);
+    console.error('ERREUR SERVEUR', e && (e.stack || e.message || e)); // diagnostic : visible dans wrangler tail
     return fail('server', 500);
   }
 }
