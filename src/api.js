@@ -243,6 +243,14 @@ async function videoToR2(db, v) {
   }
   await db.batch([db.prepare('UPDATE videos SET n = 0 WHERE id = ?').bind(v.id), db.prepare('DELETE FROM video_chunks WHERE vid = ?').bind(v.id)]);
 }
+// Supprime les envois de vidéo restés inachevés depuis plus d'1 heure (morceaux et ligne), par petits lots
+async function dropAbandonedVideos(db) {
+  const { results } = await db.prepare('SELECT id FROM videos WHERE n > 0 AND created < ? LIMIT 20').bind(Date.now() - 3600000).all();
+  for (const r of results || []) {
+    await db.batch([db.prepare('DELETE FROM video_chunks WHERE vid = ?').bind(r.id), db.prepare('DELETE FROM videos WHERE id = ?').bind(r.id)]);
+  }
+  return (results || []).length;
+}
 async function readBody(req) { try { return await req.json(); } catch (e) { return {}; } }
 
 
@@ -1861,6 +1869,7 @@ export async function onRequest(ctx) {
         const size = +b.size || 0, n = Math.ceil(size / 1500000);
         if (!size || size > 20000000) return fail('too_big', 413);
         if (!/^video\/(mp4|webm|quicktime)/.test(String(b.mime || ''))) return fail('invalid');
+        await dropAbandonedVideos(db).catch(() => {}); // on libère la place des envois abandonnés avant d'en commencer un
         const day = await db.prepare('SELECT COUNT(*) AS n FROM videos WHERE user_id = ? AND created > ?').bind(me.id, Date.now() - 86400000).first();
         if (day && day.n >= 500) return fail('too_many', 429); // 500 envois / 24 h sur le test (les essais ratés comptent aussi)
         const id = uid('v');
