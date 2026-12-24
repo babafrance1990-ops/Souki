@@ -47,7 +47,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reel_comments (id TEXT PRIMARY KEY, reel_id TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS reel_comments_reel ON reel_comments(reel_id, created)`,
 ];
-const MIGRATIONS = [`ALTER TABLE reels ADD COLUMN music_title TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN music TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN music_start INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN music_vol REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN muted INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN speed REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN repeat_on INTEGER DEFAULT 1`, `ALTER TABLE reels ADD COLUMN stickers TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN draw TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN overlay_pos TEXT DEFAULT ''`, `ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN rotate INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN kind TEXT DEFAULT 'video'`, `ALTER TABLE reels ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN overlays TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN overlay_size REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN overlay_color TEXT DEFAULT '#ffffff'`, `ALTER TABLE reels ADD COLUMN durations TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN photo_draw TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN photo_stickers TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN music_end INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN poster TEXT DEFAULT ''`];
+const MIGRATIONS = [`ALTER TABLE reels ADD COLUMN music_title TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN music TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN music_start INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN music_vol REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN muted INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN speed REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN repeat_on INTEGER DEFAULT 1`, `ALTER TABLE reels ADD COLUMN stickers TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN draw TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN overlay_pos TEXT DEFAULT ''`, `ALTER TABLE follows ADD COLUMN notify INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN avatar TEXT`, `ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0`, `ALTER TABLE messages ADD COLUMN img TEXT`, `ALTER TABLE messages ADD COLUMN voice TEXT`, `ALTER TABLE users ADD COLUMN searches TEXT DEFAULT '[]'`, `ALTER TABLE ads ADD COLUMN views INTEGER DEFAULT 0`, `ALTER TABLE ads ADD COLUMN contacts INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN lockn INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE users ADD COLUMN role TEXT DEFAULT ''`, `ALTER TABLE prospects ADD COLUMN owner_id TEXT`, `ALTER TABLE prospects ADD COLUMN nowa INTEGER DEFAULT 0`, `ALTER TABLE prospects ADD COLUMN pverified INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN verified_by TEXT`, `ALTER TABLE users ADD COLUMN teamok INTEGER DEFAULT 1`, `ALTER TABLE ads ADD COLUMN posted_by TEXT`, `ALTER TABLE users ADD COLUMN phone_changed INTEGER DEFAULT 0`, `ALTER TABLE users ADD COLUMN terms_at INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN overlay TEXT DEFAULT ''`, `ALTER TABLE reels ADD COLUMN rotate INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN kind TEXT DEFAULT 'video'`, `ALTER TABLE reels ADD COLUMN photos TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN overlays TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN overlay_size REAL DEFAULT 1`, `ALTER TABLE reels ADD COLUMN overlay_color TEXT DEFAULT '#ffffff'`, `ALTER TABLE reels ADD COLUMN durations TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN photo_draw TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN photo_stickers TEXT DEFAULT '[]'`, `ALTER TABLE reels ADD COLUMN music_end INTEGER DEFAULT 0`, `ALTER TABLE reels ADD COLUMN poster TEXT DEFAULT ''`, `ALTER TABLE videos ADD COLUMN mpu TEXT DEFAULT ''`, `ALTER TABLE videos ADD COLUMN parts TEXT DEFAULT '[]'`];
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
@@ -245,8 +245,9 @@ async function videoToR2(db, v) {
 }
 // Supprime les envois de vidéo restés inachevés depuis plus d'1 heure (morceaux et ligne), par petits lots
 async function dropAbandonedVideos(db) {
-  const { results } = await db.prepare('SELECT id FROM videos WHERE n > 0 AND created < ? LIMIT 20').bind(Date.now() - 3600000).all();
+  const { results } = await db.prepare('SELECT id, mpu FROM videos WHERE n > 0 AND created < ? LIMIT 20').bind(Date.now() - 3600000).all();
   for (const r of results || []) {
+    if (r.mpu && R2) { try { await R2.resumeMultipartUpload('v/' + r.id, r.mpu).abort(); } catch (e) { /* déjà annulé */ } }
     await db.batch([db.prepare('DELETE FROM video_chunks WHERE vid = ?').bind(r.id), db.prepare('DELETE FROM videos WHERE id = ?').bind(r.id)]);
   }
   return (results || []).length;
@@ -1867,7 +1868,7 @@ export async function onRequest(ctx) {
     if (parts[0] === 'videos') {
       if (!parts[1] && method === 'POST') {
         const b = await readBody(req);
-        const size = +b.size || 0, n = Math.ceil(size / 1500000);
+        const size = +b.size || 0, CH = R2 ? 5242880 : 1500000, n = Math.ceil(size / CH);
         if (!size || size > 20000000) return fail('too_big', 413);
         if (!/^video\/(mp4|webm|quicktime)/.test(String(b.mime || ''))) return fail('invalid');
         await dropAbandonedVideos(db).catch(() => {}); // on libère la place des envois abandonnés avant d'en commencer un
@@ -1875,13 +1876,33 @@ export async function onRequest(ctx) {
         if (day && day.n >= 500) return fail('too_many', 429); // 500 envois / 24 h sur le test (les essais ratés comptent aussi)
         const id = uid('v');
         await db.prepare('INSERT INTO videos (id, user_id, mime, size, n, created) VALUES (?, ?, ?, ?, ?, ?)').bind(id, me.id, String(b.mime).split(';')[0], size, n, Date.now()).run();
-        return json({ id, chunk: 1500000, n });
+        if (R2) {
+          const up = await R2.createMultipartUpload('v/' + id, { httpMetadata: { contentType: String(b.mime).split(';')[0] } });
+          await db.prepare("UPDATE videos SET mpu = ? WHERE id = ?").bind(up.uploadId, id).run();
+        }
+        return json({ id, chunk: CH, n });
       }
       const v = parts[1] ? await db.prepare('SELECT * FROM videos WHERE id = ?').bind(parts[1]).first() : null;
       if (!v || v.user_id !== me.id) return fail('not_found', 404);
       if (parts[2] !== undefined && method === 'PUT') {
         const idx = +parts[2];
         if (!(idx >= 0 && idx < v.n)) return fail('invalid');
+        if (v.mpu && R2) {
+          const bytes = new Uint8Array(await req.arrayBuffer());
+          if (!bytes.length || bytes.length > 5242880) return fail('invalid');
+          const up = R2.resumeMultipartUpload('v/' + v.id, v.mpu);
+          const got = await up.uploadPart(idx + 1, bytes);
+          const done = JSON.parse(v.parts || '[]').filter((x) => x.partNumber !== idx + 1);
+          done.push({ partNumber: idx + 1, etag: got.etag });
+          done.sort((a, c) => a.partNumber - c.partNumber);
+          if (done.length === v.n) {
+            await up.complete(done);
+            await db.prepare("UPDATE videos SET n = 0, mpu = '', parts = '[]' WHERE id = ?").bind(v.id).run();
+          } else {
+            await db.prepare('UPDATE videos SET parts = ? WHERE id = ?').bind(JSON.stringify(done), v.id).run();
+          }
+          return json({ ok: true });
+        }
         const bytes = new Uint8Array(await req.arrayBuffer());
         if (!bytes.length || bytes.length > 1500000) return fail('invalid');
         await db.prepare('INSERT OR REPLACE INTO video_chunks (vid, idx, bytes) VALUES (?, ?, ?)').bind(v.id, idx, bytes.buffer).run();
