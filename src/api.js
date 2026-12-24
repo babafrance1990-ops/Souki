@@ -913,7 +913,8 @@ export async function onRequest(ctx) {
 
     // ---------- Tout le reste demande d'être connecté ----------
     const me = await currentUser(db, req);
-    if (!me) return fail('auth', 401);
+    // Le fil des reels est visible sans compte (lecture seule) ; publier, aimer, commenter demandent un compte
+    if (!me && !(method === 'GET' && parts[0] === 'reels' && !parts[1])) return fail('auth', 401);
 
     // ---------- IA : import d'annonces (texte collé ou capture d'écran) ----------
     // Quota par jour : 20 lectures pour un particulier, 60 pour une boutique, sans limite pour l'admin.
@@ -1919,6 +1920,7 @@ export async function onRequest(ctx) {
     }
     if (parts[0] === 'reels') {
       if (!parts[1] && method === 'GET') {
+        const vid = me ? me.id : '';
         const onlyFollow = url.searchParams.get('only') === 'follow' ? 1 : 0;
         const onlySaved = url.searchParams.get('only') === 'saved' ? 1 : 0;
         const before = Math.max(0, Number(url.searchParams.get('before')) || 0);
@@ -1940,11 +1942,11 @@ export async function onRequest(ctx) {
              AND (? = '' OR r.user_id = ?)
              AND (? = '' OR r.caption LIKE ? OR u.name LIKE ?)
              AND (? = 0 OR r.created < ?)
-           ORDER BY r.created DESC LIMIT 30`).bind(me.id, me.id, me.id, Date.now(), me.id, me.id, onlyFollow, me.id, onlySaved, me.id, seller, seller, qs, like, like, before, before).all();
+           ORDER BY r.created DESC LIMIT 30`).bind(vid, vid, vid, Date.now(), vid, vid, onlyFollow, vid, onlySaved, vid, seller, seller, qs, like, like, before, before).all();
         return json({ reels: results.map((r) => ({
           id: r.id, created: r.created, kind: r.kind || 'video', video: r.kind === 'photos' ? null : '/api/videos/' + r.video_id, photos: JSON.parse(r.photos || '[]'), overlays: JSON.parse(r.overlays || '[]'), durations: JSON.parse(r.durations || '[]'), photoDraw: JSON.parse(r.photo_draw || '[]'), photoStickers: JSON.parse(r.photo_stickers || '[]'), muted: !!r.muted, speed: r.speed || 1, repeat: r.repeat_on !== 0, stickers: JSON.parse(r.stickers || '[]'), music: r.music || '', musicStart: r.music_start || 0,
           musicEnd: r.music_end || 0, musicVol: r.music_vol == null ? 1 : r.music_vol, musicTitle: r.music_title || '', overlayPos: r.overlay_pos ? JSON.parse(r.overlay_pos) : null, draw: r.draw ? JSON.parse(r.draw) : null, caption: r.caption, overlay: r.overlay || '', overlaySize: r.overlay_size || 1, overlayColor: r.overlay_color || '#ffffff', rotate: r.rotate || 0, start: r.start_sec, likes: r.likes, comments: r.comments, liked: !!r.liked, saves: r.saves, saved: !!r.saved, followed: !!r.followed, dur: r.dur_sec, created: r.created,
-          adId: r.ad_id, mine: r.user_id === me.id, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar, verified: !!r.seller_verified },
+          adId: r.ad_id, mine: r.user_id === vid, seller: { id: r.user_id, name: r.seller_name, avatar: r.seller_avatar, verified: !!r.seller_verified },
         })) });
       }
       if (!parts[1] && method === 'POST') {
@@ -1958,9 +1960,9 @@ export async function onRequest(ctx) {
           photos = Array.isArray(b.photos) ? b.photos.map(String).filter((u) => /^\/api\/media\/\w+$/.test(u)).slice(0, 10) : [];
           if (!photos.length) return fail('invalid');
           const ids = photos.map((u) => u.split('/').pop());
-          const mine = await db.prepare(`SELECT COUNT(*) AS n FROM media WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).bind(me.id, ...ids).first();
+          const mine = await db.prepare(`SELECT COUNT(*) AS n FROM media WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).bind(vid, ...ids).first();
           if (!mine || mine.n !== ids.length) return fail('invalid');
-          await db.prepare(`UPDATE media SET ad_id = 'reel' WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).bind(me.id, ...ids).run();
+          await db.prepare(`UPDATE media SET ad_id = 'reel' WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).bind(vid, ...ids).run();
           overlays = (Array.isArray(b.overlays) ? b.overlays : []).slice(0, photos.length).map((t) => String(t || '').trim().slice(0, 120));
           // Diaporama : durée par photo (2, 3, 4 ou 6 s), tracés et autocollants par photo
           const cl = (v) => Math.min(1, Math.max(0, +v || 0));
