@@ -2113,6 +2113,16 @@ export async function onRequest(ctx) {
         else await db.prepare(`DELETE FROM ${table} WHERE reel_id = ? AND user_id = ?`).bind(r.id, me.id).run();
         return json({ ok: true });
       }
+      if (parts[1] && parts[2] === 'poster' && method === 'POST') {
+        const r = await db.prepare('SELECT id, user_id FROM reels WHERE id = ?').bind(parts[1]).first();
+        if (!r) return fail('not_found', 404);
+        if (r.user_id !== me.id) return fail('forbidden', 403);
+        const b = await readBody(req);
+        const poster = String(b.poster || '');
+        if (!/^\/api\/media\/[\w-]+$/.test(poster)) return fail('bad_image');
+        await db.prepare('UPDATE reels SET poster = ? WHERE id = ?').bind(poster, r.id).run();
+        return json({ ok: true });
+      }
       if (parts[1] && parts[2] === 'report' && method === 'POST') {
         const r = await db.prepare('SELECT id FROM reels WHERE id = ?').bind(parts[1]).first();
         if (!r) return fail('not_found', 404);
