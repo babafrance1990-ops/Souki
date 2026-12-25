@@ -437,6 +437,14 @@ async function teamNotify(db, me, owner, ad) {
     db.prepare('UPDATE ads SET posted_by = ? WHERE id = ?').bind(me.id, ad.id),
   ]);
 }
+// Liste des prospects : la miniature (base64, jusqu'à 40 Ko) n'est renvoyée que si l'annonce n'a pas de photo ;
+// sinon l'appli affiche photos[0]. La fiche complète (GET d'un prospect) garde la miniature.
+function liteProspect(r) {
+  let hasPh = false;
+  try { hasPh = JSON.parse(r.photos || '[]').length > 0; } catch (e) { hasPh = false; }
+  return hasPh ? { ...r, thumb: '' } : r;
+}
+
 function prospectOut(r) {
   return { id: r.id, phone: r.phone, name: r.name, src: r.src || '', note: r.note || '', item: r.item ? JSON.parse(r.item) : null, txt: r.txt || '', thumb: r.thumb || '',
     photos: JSON.parse(r.photos || '[]'), status: r.status, tries: r.tries || 0, contacted: r.contacted || 0, userId: r.user_id || '', adId: r.ad_id || '', created: r.created, updated: r.updated, registered: !!r.reg, nowa: !!r.nowa, ownerId: r.owner_id || '', ownerName: r.owner_name || '', ownerPhone: r.owner_phone ? fmtPhone(r.owner_phone) : '', ownerGone: !!r.owner_id && !r.owner_phone, verified: !!(r.pverified || r.uver) };
@@ -1578,7 +1586,7 @@ export async function onRequest(ctx) {
             const { results: pr2 } = await db.prepare('SELECT posted_by, COUNT(*) AS n, SUM(CASE WHEN created >= ? THEN 1 ELSE 0 END) AS today FROM ads WHERE posted_by IS NOT NULL GROUP BY posted_by').bind(d0.getTime()).all();
             for (const r of pr2) posted[r.posted_by] = { n: r.n, today: r.today || 0 };
           }
-          return json({ prospects: results.map(prospectOut), posted });
+          return json({ prospects: results.map((r) => prospectOut(liteProspect(r))), posted });
         }
         if (!parts[2] && method === 'POST') {
           const b = await readBody(req), c = clean(b);
