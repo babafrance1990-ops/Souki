@@ -370,6 +370,21 @@ async function createAd(db, owner, ad, uploaderId, claim) {
     return storeMedia(db, owner.id, id, p, 1500000);
   }));
   ad.photos = photos.filter(Boolean);
+  // miniatures (400 px), même rattachement que les photos ; gardées seulement si elles correspondent une à une aux photos
+  const thumbIn = Array.isArray(ad.thumbs) ? ad.thumbs.slice(0, 8) : [];
+  const thumbs = await Promise.all(thumbIn.map(async (p) => {
+    const m = /^\/api\/media\/(\w+)$/.exec(p || '');
+    if (m) {
+      if (!claim) return '';
+      const ok = Array.isArray(claim) ? claim : [uploaderId];
+      const own = await db.prepare("SELECT id, user_id FROM media WHERE id = ? AND (ad_id IS NULL OR ad_id = 'tmp')").bind(m[1]).first();
+      if (!own || !ok.includes(own.user_id)) return '';
+      await db.prepare('UPDATE media SET ad_id = ?, user_id = ? WHERE id = ?').bind(id, owner.id, m[1]).run();
+      return p;
+    }
+    return p ? (await storeMedia(db, owner.id, id, p, 400000)) || '' : '';
+  }));
+  ad.thumbs = thumbIn.length === photos.length && photos.every(Boolean) && thumbs.every(Boolean) ? thumbs : [];
   if (ad.voice) ad.voice = await storeMedia(db, owner.id, id, ad.voice, 1600000);
   if (!ad.voice) delete ad.voice;
   ad.video = await claimVideo(db, uploaderId || owner.id, id, ad.video);
@@ -1283,6 +1298,23 @@ export async function onRequest(ctx) {
         }))).filter(Boolean);
         photos.forEach((u) => keep.push(u.split('/').pop()));
         ad.photos = photos;
+        const thumbIn = Array.isArray(ad.thumbs) ? ad.thumbs.slice(0, 8) : [];
+        const thumbs = await Promise.all(thumbIn.map(async (p) => {
+          const m = /^\/api\/media\/(\w+)$/.exec(p || '');
+          if (!m) return p ? (await storeMedia(db, owner.id, row.id, p, 400000)) || '' : '';
+          const own = await db.prepare('SELECT id, ad_id, user_id FROM media WHERE id = ?').bind(m[1]).first();
+          if (!own) return '';
+          if (own.ad_id === row.id) return p;
+          if ((own.ad_id == null || own.ad_id === 'tmp') && own.user_id === me.id) { await db.prepare('UPDATE media SET ad_id = ?, user_id = ? WHERE id = ?').bind(row.id, owner.id, own.id).run(); return p; }
+          return '';
+        }));
+        const sameP = photos.length === (Array.isArray(before.photos) ? before.photos.length : -1) && photos.every((u, i) => u === before.photos[i]);
+        if (thumbIn.length === photos.length && photos.length && thumbs.every(Boolean)) {
+          ad.thumbs = thumbs; thumbs.forEach((u) => keep.push(u.split('/').pop()));
+        } else if (sameP && Array.isArray(before.thumbs) && before.thumbs.length === photos.length) {
+          // modification sans nouvelles photos : on garde les miniatures déjà en place
+          ad.thumbs = before.thumbs; before.thumbs.forEach((u) => { if (u) keep.push(u.split('/').pop()); });
+        } else ad.thumbs = [];
         const vm = /^\/api\/media\/(\w+)$/.exec(ad.voice || '');
         if (vm) keep.push(vm[1]);
         else if (ad.voice) { ad.voice = await storeMedia(db, owner.id, row.id, ad.voice, 1600000); if (ad.voice) keep.push(ad.voice.split('/').pop()); }
@@ -1868,7 +1900,7 @@ export async function onRequest(ctx) {
     // Envoi d'une photo dès qu'elle est ajoutée au formulaire (la publication est ensuite presque instantanée)
     if (parts[0] === 'media' && !parts[1] && method === 'POST') {
       const n = await db.prepare("SELECT COUNT(*) AS n FROM media WHERE user_id = ? AND ad_id = 'tmp' AND created > ?").bind(me.id, Date.now() - 86400000).first();
-      if (n && n.n >= 300) return fail('limit', 429);
+      if (n && n.n >= 600) return fail('limit', 429); // 1 photo = 2 envois (photo + miniature) : 300 photos par jour
       const b = await readBody(req);
       if (!/^data:image\//.test(String(b.img || ''))) return fail('bad_image');
       // ad_id = 'tmp' : photo en attente de publication (supprimée par le nettoyage de nuit si l'annonce n'est jamais publiée)
