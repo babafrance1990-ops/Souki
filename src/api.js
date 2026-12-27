@@ -880,6 +880,18 @@ export async function onRequest(ctx) {
       const u = await db.prepare('SELECT id FROM users WHERE instr(shop, ?) > 0 AND COALESCE(blocked, 0) = 0').bind('"slug":"' + slug.replace(/["%_]/g, '') + '"').first();
       return u ? json({ id: u.id }) : fail('notfound', 404);
     }
+    // Recherche d'utilisateurs et de boutiques (onglets Utilisateurs / Boutiques des résultats de recherche)
+    if (parts[0] === 'users' && parts[1] === 'search' && method === 'GET') {
+      const qs = String(url.searchParams.get('q') || '').trim().slice(0, 60).replace(/[%_]/g, '');
+      if (!qs) return json({ users: [] });
+      const like = '%' + qs + '%';
+      const { results } = await db.prepare("SELECT id, name, city, avatar, shop, verified FROM users WHERE COALESCE(blocked, 0) = 0 AND (name LIKE ? OR (shop IS NOT NULL AND shop LIKE ?)) ORDER BY id DESC LIMIT 40").bind(like, like).all();
+      return json({ users: results.map((u) => {
+        let sh = null;
+        try { sh = u.shop ? JSON.parse(u.shop) : null; } catch (e) { sh = null; }
+        return { id: u.id, name: u.name || '', city: u.city || '', avatar: u.avatar || '', verified: !!u.verified, shop: sh ? { name: sh.name || '', verified: !!sh.verified } : null };
+      }) });
+    }
     if (parts[0] === 'users' && parts[1] && method === 'GET') {
       const viewer = await currentUser(db, req);
       const u = await db.prepare('SELECT * FROM users WHERE id = ? AND COALESCE(blocked, 0) = 0').bind(parts[1]).first();
