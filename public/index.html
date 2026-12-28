@@ -2983,7 +2983,7 @@ function dlBanner(){var off=false;try{off=localStorage.getItem('dlHide')==='1';}
 function dlGate(){var seen=false;try{seen=localStorage.getItem('dlSeen')==='1';}catch(e){}
   if(isInApp()||seen)return;
   var ar=S.lang==='ar',d=document.createElement('div');d.id='dlGate';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
-  d.innerHTML='<div class="dlcard"><div class="dllogo">'+(ar?'بيعلي':'Bi3li')+'</div>'+
+  d.innerHTML='<div class="dlcard"><img src="/icon-192.png" alt="Bi3li" width="84" height="84" style="border-radius:20px;display:block">'+
     '<p>'+(ar?'مجاني، ومتوفر على هاتفك':'Gratuit, aussi sur votre téléphone')+'</p>'+
     '<a class="dlb g" href="'+PLAYURL+'" target="_blank" rel="noopener">▶ '+(ar?'حمّل من Google Play':'Télécharger sur Google Play')+'</a>'+
     '<a class="dlb a" href="'+APPSTORE+'" target="_blank" rel="noopener">'+(ar?'حمّل من App Store':'Télécharger sur l’App Store')+'</a>'+
