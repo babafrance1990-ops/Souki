@@ -663,8 +663,8 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 #dlGate .dlcard{background:#fff;border-radius:22px;padding:26px 22px;width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:12px;box-sizing:border-box;text-align:center}
 #dlGate .dllogo{font-size:30px;font-weight:800;color:#0B6B3A}
 #dlGate p{margin:0;color:#5b6157;font-size:14px}
-.dlb{display:block;width:100%;box-sizing:border-box;height:50px;line-height:50px;border-radius:14px;font-size:15px;font-weight:700;text-align:center;text-decoration:none;border:2px solid transparent;cursor:pointer;font-family:inherit}
-.dlb.g{background:#2f6a40;color:#fff}.dlb.a{background:#1c1c1c;color:#fff}.dlb.w{background:#fff;color:#2f6a40;border-color:#2f6a40}
+.dlb{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;height:50px;line-height:1;border-radius:14px;font-size:15px;font-weight:700;text-align:center;text-decoration:none;border:2px solid transparent;cursor:pointer;font-family:inherit}
+.dlb .dlico{display:block;flex:none;width:22px;height:22px}.dlb.g{background:#2f6a40;color:#fff}.dlb.a{background:#1c1c1c;color:#fff}.dlb.w{background:#fff;color:#2f6a40;border-color:#2f6a40}
 /* Écran d'ouverture comme l'appli : le logo se construit, puis l'écran s'efface (une fois par chargement) */
 #splash{position:fixed;inset:0;z-index:9999;background:#FAF8F2;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:splOut .38s ease-in 1.99s both;pointer-events:none}
 #splash .spl-mark{position:relative;width:190px;height:190px;animation:splPulse .52s ease-in-out 1.58s both}
@@ -2970,6 +2970,8 @@ function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator
 function appStoreBtn(){return '<a class="asbtn" href="'+APPSTORE+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span><small>'+(S.lang==='ar'?'حمّله من':'Télécharger dans')+'</small>App Store</span></a>';}
 // Téléchargement de l'appli : proposé seulement sur le site, jamais dans l'appli installée (ou son enveloppe Android)
 var PLAYURL='https://play.google.com/store/apps/details?id=net.bi3li.twa';
+var DLPLAY='<svg class="dlico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#00D7FE" d="M3 2 13.5 12 3 22z"/><path fill="#00F076" d="M3 2 16.5 8.5 13.5 12z"/><path fill="#FFD400" d="M16.5 8.5 21 12 16.5 15.5 13.5 12z"/><path fill="#FF3A44" d="M3 22 13.5 12 16.5 15.5z"/></svg>';
+var DLAPPLE='<svg viewBox="0 0 24 24" width="22" height="22" class="dlico" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>';
 function isInApp(){return !!((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone||(document.referrer||'').indexOf('android-app://')===0);}
 // Bandeau en haut de l'accueil (fermable, mémorisé)
 function dlBanner(){var off=false;try{off=localStorage.getItem('dlHide')==='1';}catch(e){}
@@ -2985,8 +2987,8 @@ function dlGate(){var seen=false;try{seen=localStorage.getItem('dlSeen')==='1';}
   var ar=S.lang==='ar',d=document.createElement('div');d.id='dlGate';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
   d.innerHTML='<div class="dlcard"><img src="/icon-192.png" alt="Bi3li" width="84" height="84" style="border-radius:20px;display:block">'+
     '<p>'+(ar?'مجاني، ومتوفر على هاتفك':'Gratuit, aussi sur votre téléphone')+'</p>'+
-    '<a class="dlb g" href="'+PLAYURL+'" target="_blank" rel="noopener">▶ '+(ar?'حمّل من Google Play':'Télécharger sur Google Play')+'</a>'+
-    '<a class="dlb a" href="'+APPSTORE+'" target="_blank" rel="noopener">'+(ar?'حمّل من App Store':'Télécharger sur l’App Store')+'</a>'+
+    '<a class="dlb g" href="'+PLAYURL+'" target="_blank" rel="noopener"><span>'+(ar?'حمّل من':'Télécharger sur')+'</span>'+DLPLAY+'</a>'+
+    '<a class="dlb a" href="'+APPSTORE+'" target="_blank" rel="noopener"><span>'+(ar?'حمّل من':'Télécharger sur')+'</span>'+DLAPPLE+'</a>'+
     '<button type="button" class="dlb w" id="dlVisit">'+(ar?'زيارة الموقع':'Visiter le site')+'</button></div>';
   document.body.appendChild(d);
   function close(){try{localStorage.setItem('dlSeen','1');}catch(e){}d.remove();}
