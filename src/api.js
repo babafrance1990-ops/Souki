@@ -364,10 +364,11 @@ async function alertPush(db, ad) {
     if (ss.some((x) => alertMatch(ad, x))) who.push(u.id);
   }
   if (!who.length) return;
-  const n = (x) => Math.round(x).toLocaleString('fr-FR').replace(/[  ]/g, ' ');
+  // En arabe : chiffres sans séparateur (3000 أوقية جديدة) ; en français : 3 000 MRU
+  const n = (x, ar) => ar ? String(Math.round(x)) : Math.round(x).toLocaleString('fr-FR').replace(/[  ]/g, ' ');
   await pushTo(db, who, (r) => {
     const fr = r.lang === 'fr';
-    const price = ad.hidep || !(ad.price > 0) ? '' : ' — ' + (ad.punit === 'old' ? n(ad.priceOld || ad.price * 10) + (fr ? ' anciennes UM' : ' أوقية قديمة') : n(ad.price) + (fr ? ' MRU' : ' أوقية جديدة'));
+    const price = ad.hidep || !(ad.price > 0) ? '' : ' — ' + (ad.punit === 'old' ? n(ad.priceOld || ad.price * 10, !fr) + (fr ? ' anciennes UM' : ' أوقية قديمة') : n(ad.price, !fr) + (fr ? ' MRU' : ' أوقية جديدة'));
     return { title: fr ? '🔔 Nouvelle annonce pour votre alerte' : '🔔 إعلان جديد يطابق تنبيهك', body: (ad.title + price).slice(0, 150), data: { type: 'ad', ad: ad.id } };
   });
 }
