@@ -1550,7 +1550,7 @@ export async function onRequest(ctx) {
           }
           const s = await db.prepare(`SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM ads WHERE status = 'online') AS online, (SELECT COUNT(*) FROM ads WHERE status = 'online' AND created > ?) AS ads7`).bind(Date.now() - 7 * 86400000).first();
           const facts = `Faits réels (ne rien inventer d'autre) : ${s.online} annonces en ligne, ${s.ads7} nouvelles cette semaine, ${s.users} comptes. ` +
-            `Application gratuite, iPhone disponible sur l'App Store (https://apps.apple.com/app/id6841390327). Site : https://bi3li.net. Android : PAS encore disponible, ne pas le promettre. Contact : bi3li.app@gmail.com.`;
+            `Application gratuite, disponible sur Google Play (https://play.google.com/store/apps/details?id=net.bi3li.twa) et sur l'App Store (https://apps.apple.com/app/id6841390327). Site : https://bi3li.net. Contact : bi3li.app@gmail.com.`;
           const ask = `Tu es l'agent marketing de Bi3li (بيعلي), application gratuite de petites annonces pour la Mauritanie (Nouakchott, Nouadhibou, toutes les villes).\n` +
             `${facts}\n` +
             `Annonces à mettre en avant cette semaine : ${picks.length ? JSON.stringify(picks) : 'aucune choisie : fais des publications générales'}.\n` +
