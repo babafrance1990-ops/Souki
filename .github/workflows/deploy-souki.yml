@@ -3,6 +3,9 @@ name: Déployer le serveur souki
 # Lancé à la main uniquement : onglet Actions > Déployer le serveur souki > Run workflow
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - reels-test
 
 jobs:
   deploy:
