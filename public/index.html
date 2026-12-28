@@ -654,11 +654,14 @@ button.pinrow{border:1.5px solid var(--line);background:var(--card,#fff);border-
 .rgrid .ctile>span:last-child{min-height:2.4em;display:flex;align-items:center;justify-content:center;text-align:center}
 .rgrid .ctile .ic img,.rgrid .ctile .ic svg{width:100%!important;height:100%!important;border-radius:12px}
 /* Téléchargement de l'appli : seulement sur le site (pas dans l'appli installée) */
-.dlbar{display:flex;align-items:center;gap:8px;margin:8px 12px 0;padding:10px 12px;background:#2f6a40;color:#fff;border-radius:14px}
-.dlbar .dlt{flex:1;min-width:0}.dlbar b{display:block;font-size:14px}
-.dlbar a{color:#fff;font-weight:800;font-size:13px;text-decoration:underline}
-.dlbar .dlc{background:none;border:none;color:#fff;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;padding:0;cursor:pointer;white-space:nowrap}
-.dlbar .dlx{background:none;border:none;color:#fff;font-size:22px;line-height:1;padding:0 4px;cursor:pointer}
+.dlcard2{margin:12px;background:#0f4d2c;color:#fff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;direction:rtl;box-sizing:border-box}
+.dlrow{display:flex;align-items:center;gap:10px}
+.dlrow>img{border-radius:11px;flex:none}
+.dlt2{flex:1;min-width:0}.dlt2 b{display:block;font-size:15px;font-weight:700}.dlt2 span{display:block;font-size:12px;opacity:.85}
+.dlcard2 .dlx{background:none;border:none;color:#fff;font-size:20px;line-height:1;padding:0 4px;cursor:pointer;opacity:.8;flex:none}
+.dlbadges{display:flex;gap:8px;justify-content:center}
+.dlbadges a{flex:1;max-width:170px;display:block}
+.dlbadges img{display:block;width:100%;height:auto}
 #dlGate{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
 #dlGate .dlcard{background:#fff;border-radius:22px;padding:26px 22px;width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:12px;box-sizing:border-box;text-align:center}
 #dlGate p{margin:0;color:#5b6157;font-size:14px}
@@ -2974,10 +2977,9 @@ function isInApp(){return !!((window.matchMedia&&matchMedia('(display-mode: stan
 function dlBanner(){var off=false;try{off=localStorage.getItem('dlHide')==='1';}catch(e){}
   if(isInApp()||off)return '';
   var ar=S.lang==='ar';
-  return '<div class="dlbar"><div class="dlt"><b>'+(ar?'بيعلي موجود على هاتفك':'Bi3li est aussi sur votre téléphone')+'</b>'+
-    '<a href="'+PLAYURL+'" target="_blank" rel="noopener">Google Play</a> · <a href="'+APPSTORE+'" target="_blank" rel="noopener">App Store</a></div>'+
-    '<button type="button" class="dlc" data-a="dlhide">'+(ar?'متابعة على الموقع':'Continuer sur le site')+'</button>'+
-    '<button type="button" class="dlx" data-a="dlhide" aria-label="'+(ar?'إغلاق':'Fermer')+'">×</button></div>';}
+  return '<div class="dlcard2"><div class="dlrow"><img src="/icon-192.png" alt="" width="42" height="42"><div class="dlt2"><b>'+(ar?'بيعلي على هاتفك':'Bi3li sur votre téléphone')+'</b><span>'+(ar?'تطبيق أسرع، مع الإشعارات':'Plus rapide, avec les notifications')+'</span></div>'+
+    '<button type="button" class="dlx" data-a="dlhide" aria-label="'+(ar?'إغلاق':'Fermer')+'">×</button></div>'+
+    '<div class="dlbadges"><a href="'+APPSTORE+'" target="_blank" rel="noopener"><img src="/badge-appstore.png" alt="App Store" width="150" height="53"></a><a href="'+PLAYURL+'" target="_blank" rel="noopener"><img src="/badge-play.png" alt="Google Play" width="150" height="53"></a></div></div>';}
 // Premier passage sur le site (une fois par navigateur), après l'écran d'ouverture
 function dlGate(){var seen=false;try{seen=localStorage.getItem('dlSeen')==='1';}catch(e){}
   if(isInApp()||seen)return;
