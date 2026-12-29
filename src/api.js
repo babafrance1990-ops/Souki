@@ -190,6 +190,11 @@ async function dropMedia(db, ids) {
   await db.batch(ids.map((id) => db.prepare('DELETE FROM media WHERE id = ?').bind(id)));
   await r2del(ids.map((id) => 'm/' + id));
 }
+// Aperçu d'un reel : rattaché au reel, sinon le nettoyage de nuit (photos « tmp » de plus de 2 jours) le supprime
+async function keepPoster(db, poster, userId) {
+  const mid = String(poster).split('/').pop();
+  await db.prepare("UPDATE media SET ad_id = 'reel' WHERE id = ? AND user_id = ? AND (ad_id IS NULL OR ad_id = 'tmp')").bind(mid, userId).run();
+}
 // Sauvegarde les photos / le message vocal envoyés en "data:" et les remplace par une URL /api/media/...
 async function storeMedia(db, userId, adId, dataUrl, maxBytes) {
   const m = /^data:([\w.+\/-]+)(?:;[^,]*)?;base64,(.+)$/.exec(dataUrl || '');
@@ -2080,7 +2085,7 @@ export async function onRequest(ctx) {
         await db.prepare('INSERT INTO reels (durations, photo_draw, photo_stickers, id, user_id, video_id, ad_id, caption, overlay, overlay_pos, draw, rotate, kind, photos, overlays, start_sec, dur_sec, visible_until, status, views, created, overlay_size, overlay_color, muted, speed, repeat_on, stickers, music, music_start, music_end, music_vol, music_title, audience) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
           .bind(dursTxt, pDrawTxt, pStkTxt, id, me.id, videoId, adId, caption, overlay, opos, drw, rotate, isPhotos ? 'photos' : 'video', JSON.stringify(photos), JSON.stringify(overlays), start, dur, span ? Date.now() + span : null, 'live', Date.now(), osize, ocol, muted, speed, repeatOn, stk, music, mStart, mEnd, mVol, musicTitle, audience).run();
         const poster = String(b.poster || '');
-        if (/^\/api\/media\/[\w-]+$/.test(poster)) await db.prepare('UPDATE reels SET poster = ? WHERE id = ?').bind(poster, id).run();
+        if (/^\/api\/media\/[\w-]+$/.test(poster)) { await db.prepare('UPDATE reels SET poster = ? WHERE id = ?').bind(poster, id).run(); await keepPoster(db, poster, me.id); }
         return json({ id });
       }
       if (parts[1] && parts[2] === 'comments' && !parts[3] && method === 'GET') {
@@ -2136,6 +2141,7 @@ export async function onRequest(ctx) {
         const poster = String(b.poster || '');
         if (!/^\/api\/media\/[\w-]+$/.test(poster)) return fail('bad_image');
         await db.prepare('UPDATE reels SET poster = ? WHERE id = ?').bind(poster, r.id).run();
+        await keepPoster(db, poster, me.id);
         return json({ ok: true });
       }
       if (parts[1] && parts[2] === 'report' && method === 'POST') {
