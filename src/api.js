@@ -391,6 +391,19 @@ async function followPush(db, ad) {
     : (r.lang === 'fr' ? '🔔 Nouvelle annonce d’un vendeur suivi' : '🔔 إعلان جديد من بائع تتابعه'),
   body: String(ad.title || '').slice(0, 150), data: { type: 'ad', ad: ad.id } }));
 }
+// Nouveau reel : prévenir les abonnés du vendeur qui ont activé la cloche (même règle que followPush)
+async function reelPush(db, owner, reelId) {
+  const { results } = await db.prepare('SELECT follower_id FROM follows WHERE target_id = ? AND notify = 1').bind(owner).all();
+  const ids = (results || []).map((r) => r.follower_id).filter((id) => id !== owner);
+  if (!ids.length) return;
+  const who = await db.prepare('SELECT name, shop FROM users WHERE id = ?').bind(owner).first();
+  let shopName = ''; try { shopName = who && who.shop ? JSON.parse(who.shop).name || '' : ''; } catch (e) { /* pas de boutique */ }
+  const seller = String(shopName || (who && who.name) || '').slice(0, 30);
+  await pushTo(db, ids, (r) => ({ title: seller
+    ? (r.lang === 'fr' ? `🎬 Nouveau reel de ${seller}` : `🎬 ريل جديد من ${seller}`)
+    : (r.lang === 'fr' ? '🎬 Nouveau reel d’un vendeur suivi' : '🎬 ريل جديد من بائع تتابعه'),
+  body: '', data: { type: 'reel', reel: reelId } }));
+}
 async function createAd(db, owner, ad, uploaderId, claim) {
   const id = uid('a');
   // Photos traitées en même temps (et non plus une par une), dans l'ordre choisi par le vendeur
@@ -2086,6 +2099,7 @@ export async function onRequest(ctx) {
           .bind(dursTxt, pDrawTxt, pStkTxt, id, me.id, videoId, adId, caption, overlay, opos, drw, rotate, isPhotos ? 'photos' : 'video', JSON.stringify(photos), JSON.stringify(overlays), start, dur, span ? Date.now() + span : null, 'live', Date.now(), osize, ocol, muted, speed, repeatOn, stk, music, mStart, mEnd, mVol, musicTitle, audience).run();
         const poster = String(b.poster || '');
         if (/^\/api\/media\/[\w-]+$/.test(poster)) { await db.prepare('UPDATE reels SET poster = ? WHERE id = ?').bind(poster, id).run(); await keepPoster(db, poster, me.id); }
+        later(reelPush(db, me.id, id)); // cloche : prévenir les abonnés qui ont activé la cloche, après la réponse
         return json({ id });
       }
       if (parts[1] && parts[2] === 'comments' && !parts[3] && method === 'GET') {
