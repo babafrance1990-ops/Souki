@@ -402,7 +402,7 @@ async function reelPush(db, owner, reelId) {
   await pushTo(db, ids, (r) => ({ title: seller
     ? (r.lang === 'fr' ? `🎬 Nouveau reel de ${seller}` : `🎬 ريل جديد من ${seller}`)
     : (r.lang === 'fr' ? '🎬 Nouveau reel d’un vendeur suivi' : '🎬 ريل جديد من بائع تتابعه'),
-  body: '', data: { type: 'reel', reel: reelId } }));
+  body: '', data: { type: 'reel', reel: reelId, seller: owner } }));
 }
 async function createAd(db, owner, ad, uploaderId, claim) {
   const id = uid('a');
