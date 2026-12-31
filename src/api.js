@@ -2013,9 +2013,9 @@ export async function onRequest(ctx) {
           photos = Array.isArray(b.photos) ? b.photos.map(String).filter((u) => /^\/api\/media\/\w+$/.test(u)).slice(0, 10) : [];
           if (!photos.length) return fail('invalid');
           const ids = photos.map((u) => u.split('/').pop());
-          const mine = await db.prepare(`SELECT COUNT(*) AS n FROM media WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).bind(vid, ...ids).first();
+          const mine = await db.prepare(`SELECT COUNT(*) AS n FROM media WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).bind(me.id, ...ids).first();
           if (!mine || mine.n !== ids.length) return fail('invalid');
-          await db.prepare(`UPDATE media SET ad_id = 'reel' WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).bind(vid, ...ids).run();
+          await db.prepare(`UPDATE media SET ad_id = 'reel' WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).bind(me.id, ...ids).run();
           overlays = (Array.isArray(b.overlays) ? b.overlays : []).slice(0, photos.length).map((t) => String(t || '').trim().slice(0, 120));
           // Diaporama : durée par photo (2, 3, 4 ou 6 s), tracés et autocollants par photo
           const cl = (v) => Math.min(1, Math.max(0, +v || 0));
