@@ -924,7 +924,7 @@ export async function onRequest(ctx) {
           (SELECT COUNT(*) FROM convs c WHERE c.seller_id = ? AND EXISTS (SELECT 1 FROM messages m WHERE m.conv_id = c.id AND m.sender_id = c.buyer_id)) AS asked,
           (SELECT COUNT(*) FROM convs c WHERE c.seller_id = ? AND EXISTS (SELECT 1 FROM messages m WHERE m.conv_id = c.id AND m.sender_id = c.seller_id)) AS answered`)
         .bind(u.id, u.id, u.id, u.id, u.id).first();
-      const out = { id: u.id, name: u.name, city: u.city || '', since: u.created, lastSeen: u.last_seen || 0, avatar: u.avatar || '',
+      const out = { id: u.id, name: u.name, city: u.city || '', since: u.created, lastSeen: u.last_seen || 0, avatar: u.avatar || '', cover: u.cover || '',
         shop: u.shop ? Object.assign(JSON.parse(u.shop), { wa: JSON.parse(u.shop).wa || u.phone }) : null, followers: agg.followers || 0, rating: { n: agg.nrev || 0, avg: agg.avg ? Math.round(agg.avg * 10) / 10 : 0 },
         reactive: (agg.asked || 0) >= 3 && (agg.answered || 0) / agg.asked >= 0.8, verified: !!u.verified, following: false, canReview: false, myReview: null };
       if (viewer && viewer.id !== u.id) {
