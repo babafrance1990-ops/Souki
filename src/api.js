@@ -267,7 +267,7 @@ function shopSlug(name) {
     .replace(/[^a-z0-9؀-ۿ]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
   return base || 'boutique';
 }
-const SHOP_TYPES = ['shop', 'trader', 'traderf', 'agency', 'bourse', 'particulier'];
+const SHOP_TYPES = ['shop', 'trader', 'traderf', 'agency', 'bourse', 'particulier', 'phone', 'appliance', 'food', 'fashion', 'furniture', 'services'];
 async function cleanShop(db, b, prevJson, ownerId) {
   if (!b) return null;
   const prev = prevJson ? JSON.parse(prevJson) : null;
